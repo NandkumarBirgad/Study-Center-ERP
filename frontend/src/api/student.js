@@ -7,6 +7,9 @@ export const studentAPI = {
   // GET student by ID
   getById: (id) => axios.get(`/students/${id}`),
   
+  // GET student details
+  getDetails: (id) => axios.get(`/students/${id}/details`),
+  
   // GET student by RSC number
   getByRSC: (rscNumber) => axios.get(`/students/rsc/${rscNumber}`),
   

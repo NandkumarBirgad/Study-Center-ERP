@@ -2,14 +2,17 @@ import React, { useState } from 'react';
 
 const HostelForm = ({ initialData, centers, onSubmit, onCancel }) => {
   const [formData, setFormData] = useState({
-    hostelName: '',
+    name: '',
     type: 'Boys',
     capacity: '',
+    occupancy: 0,
     address: '',
     center: '',
-    amenities: [],
-    contactPerson: '',
-    contactPhone: '',
+    additionalDetails: {
+      amenities: [],
+      contactPerson: '',
+      contactPhone: '',
+    },
     ...initialData,
     center: initialData?.center?._id || '',
   });
@@ -21,7 +24,19 @@ const HostelForm = ({ initialData, centers, onSubmit, onCancel }) => {
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
+    if (name.startsWith('additionalDetails.')) {
+      const key = name.split('.')[1];
+      setFormData((prev) => ({
+        ...prev,
+        additionalDetails: {
+          ...prev.additionalDetails,
+          [key]: value,
+        },
+      }));
+    } else {
+      setFormData((prev) => ({ ...prev, [name]: value }));
+    }
+
     if (errors[name]) {
       setErrors((prev) => ({ ...prev, [name]: '' }));
     }
@@ -30,26 +45,25 @@ const HostelForm = ({ initialData, centers, onSubmit, onCancel }) => {
   const handleAmenityToggle = (amenity) => {
     setFormData((prev) => ({
       ...prev,
-      amenities: prev.amenities.includes(amenity)
-        ? prev.amenities.filter((a) => a !== amenity)
-        : [...prev.amenities, amenity],
+      additionalDetails: {
+        ...prev.additionalDetails,
+        amenities: prev.additionalDetails.amenities.includes(amenity)
+          ? prev.additionalDetails.amenities.filter((a) => a !== amenity)
+          : [...prev.additionalDetails.amenities, amenity],
+      },
     }));
   };
 
   const validate = () => {
     const newErrors = {};
 
-    if (!formData.hostelName.trim()) {
-      newErrors.hostelName = 'Hostel name is required';
-    }
-
-    if (!formData.center) {
-      newErrors.center = 'Please select a center';
-    }
-
-    if (!formData.capacity || formData.capacity <= 0) {
-      newErrors.capacity = 'Capacity must be greater than 0';
-    }
+    if (!formData.name.trim()) newErrors.name = 'Hostel name is required';
+    if (!formData.center) newErrors.center = 'Please select a center';
+    if (!formData.address.trim()) newErrors.address = 'Address is required';
+    if (!formData.capacity || formData.capacity <= 0) newErrors.capacity = 'Capacity must be greater than 0';
+    if (formData.occupancy < 0) newErrors.occupancy = 'Occupancy cannot be negative';
+    if (formData.occupancy > formData.capacity)
+      newErrors.occupancy = 'Occupancy cannot exceed capacity';
 
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -58,9 +72,7 @@ const HostelForm = ({ initialData, centers, onSubmit, onCancel }) => {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    if (!validate()) {
-      return;
-    }
+    if (!validate()) return;
 
     setLoading(true);
     try {
@@ -75,44 +87,31 @@ const HostelForm = ({ initialData, centers, onSubmit, onCancel }) => {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* Hostel Name */}
         <div className="md:col-span-2">
-          <label className="block text-sm font-medium text-gray-700 mb-1">
-            Hostel Name *
-          </label>
+          <label className="block text-sm font-medium text-gray-700 mb-1">Hostel Name *</label>
           <input
             type="text"
-            name="hostelName"
-            value={formData.hostelName}
+            name="name"
+            value={formData.name}
             onChange={handleChange}
-            className={`input ${errors.hostelName ? 'border-red-500' : ''}`}
+            className={`input ${errors.name ? 'border-red-500' : ''}`}
             placeholder="Enter hostel name"
           />
-          {errors.hostelName && (
-            <p className="text-red-500 text-sm mt-1">{errors.hostelName}</p>
-          )}
+          {errors.name && <p className="text-red-500 text-sm mt-1">{errors.name}</p>}
         </div>
 
         {/* Type */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">
-            Type *
-          </label>
-          <select
-            name="type"
-            value={formData.type}
-            onChange={handleChange}
-            className="input"
-          >
+          <label className="block text-sm font-medium text-gray-700 mb-1">Type *</label>
+          <select name="type" value={formData.type} onChange={handleChange} className="input">
             <option value="Boys">Boys</option>
             <option value="Girls">Girls</option>
-            <option value="Co-ed">Co-ed</option>
+            <option value="Other">Other</option>
           </select>
         </div>
 
         {/* Capacity */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">
-            Capacity *
-          </label>
+          <label className="block text-sm font-medium text-gray-700 mb-1">Capacity *</label>
           <input
             type="number"
             name="capacity"
@@ -122,16 +121,27 @@ const HostelForm = ({ initialData, centers, onSubmit, onCancel }) => {
             placeholder="Enter capacity"
             min="1"
           />
-          {errors.capacity && (
-            <p className="text-red-500 text-sm mt-1">{errors.capacity}</p>
-          )}
+          {errors.capacity && <p className="text-red-500 text-sm mt-1">{errors.capacity}</p>}
+        </div>
+
+        {/* Occupancy */}
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">Current Occupancy</label>
+          <input
+            type="number"
+            name="occupancy"
+            value={formData.occupancy}
+            onChange={handleChange}
+            className={`input ${errors.occupancy ? 'border-red-500' : ''}`}
+            placeholder="Enter occupancy"
+            min="0"
+          />
+          {errors.occupancy && <p className="text-red-500 text-sm mt-1">{errors.occupancy}</p>}
         </div>
 
         {/* Center */}
         <div className="md:col-span-2">
-          <label className="block text-sm font-medium text-gray-700 mb-1">
-            Center *
-          </label>
+          <label className="block text-sm font-medium text-gray-700 mb-1">Center *</label>
           <select
             name="center"
             value={formData.center}
@@ -145,35 +155,30 @@ const HostelForm = ({ initialData, centers, onSubmit, onCancel }) => {
               </option>
             ))}
           </select>
-          {errors.center && (
-            <p className="text-red-500 text-sm mt-1">{errors.center}</p>
-          )}
+          {errors.center && <p className="text-red-500 text-sm mt-1">{errors.center}</p>}
         </div>
 
         {/* Address */}
         <div className="md:col-span-2">
-          <label className="block text-sm font-medium text-gray-700 mb-1">
-            Address
-          </label>
+          <label className="block text-sm font-medium text-gray-700 mb-1">Address *</label>
           <textarea
             name="address"
             value={formData.address}
             onChange={handleChange}
             rows="2"
-            className="input"
+            className={`input ${errors.address ? 'border-red-500' : ''}`}
             placeholder="Enter hostel address"
           />
+          {errors.address && <p className="text-red-500 text-sm mt-1">{errors.address}</p>}
         </div>
 
         {/* Contact Person */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">
-            Contact Person
-          </label>
+          <label className="block text-sm font-medium text-gray-700 mb-1">Contact Person</label>
           <input
             type="text"
-            name="contactPerson"
-            value={formData.contactPerson}
+            name="additionalDetails.contactPerson"
+            value={formData.additionalDetails.contactPerson}
             onChange={handleChange}
             className="input"
             placeholder="Enter contact person name"
@@ -182,13 +187,11 @@ const HostelForm = ({ initialData, centers, onSubmit, onCancel }) => {
 
         {/* Contact Phone */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">
-            Contact Phone
-          </label>
+          <label className="block text-sm font-medium text-gray-700 mb-1">Contact Phone</label>
           <input
             type="tel"
-            name="contactPhone"
-            value={formData.contactPhone}
+            name="additionalDetails.contactPhone"
+            value={formData.additionalDetails.contactPhone}
             onChange={handleChange}
             className="input"
             placeholder="Enter contact phone"
@@ -198,18 +201,13 @@ const HostelForm = ({ initialData, centers, onSubmit, onCancel }) => {
 
         {/* Amenities */}
         <div className="md:col-span-2">
-          <label className="block text-sm font-medium text-gray-700 mb-2">
-            Amenities
-          </label>
+          <label className="block text-sm font-medium text-gray-700 mb-2">Amenities</label>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
             {amenitiesList.map((amenity) => (
-              <label
-                key={amenity}
-                className="flex items-center space-x-2 cursor-pointer"
-              >
+              <label key={amenity} className="flex items-center space-x-2 cursor-pointer">
                 <input
                   type="checkbox"
-                  checked={formData.amenities.includes(amenity)}
+                  checked={formData.additionalDetails.amenities.includes(amenity)}
                   onChange={() => handleAmenityToggle(amenity)}
                   className="w-4 h-4 text-indigo-600 rounded focus:ring-indigo-500"
                 />
@@ -222,12 +220,7 @@ const HostelForm = ({ initialData, centers, onSubmit, onCancel }) => {
 
       {/* Actions */}
       <div className="flex justify-end gap-3 pt-4 border-t border-gray-200">
-        <button
-          type="button"
-          onClick={onCancel}
-          className="btn-secondary"
-          disabled={loading}
-        >
+        <button type="button" onClick={onCancel} className="btn-secondary" disabled={loading}>
           Cancel
         </button>
         <button type="submit" className="btn-primary" disabled={loading}>

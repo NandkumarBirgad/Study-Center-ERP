@@ -77,9 +77,17 @@ const getRoleColor = (role) => {
 
       {/* Actions */}
       <div className="flex gap-2 mt-auto">
+        {onView && (
+          <button
+            onClick={() => onView(user)}
+            className="flex-1 px-3 py-2 bg-indigo-50 text-indigo-600 rounded-lg hover:bg-indigo-100 transition-colors text-sm font-medium"
+          >
+            View
+          </button>
+        )}
         <button
           onClick={() => onEdit(user)}
-          className="flex-1 px-3 py-2 bg-indigo-50 text-indigo-600 rounded-lg hover:bg-indigo-100 transition-colors text-sm font-medium"
+          className="flex-1 px-3 py-2 bg-gray-50 text-gray-600 rounded-lg hover:bg-gray-100 transition-colors text-sm font-medium"
         >
           Edit
         </button>

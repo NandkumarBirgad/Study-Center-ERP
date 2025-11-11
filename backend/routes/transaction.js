@@ -7,13 +7,17 @@ import {
   deleteTransaction,
   getTransactionsByCenter,
   getTransactionSummary,
-  getCategoryBreakdown
+  getCategoryBreakdown,
+  getTransactionDetails
 } from '../controllers/transaction.js';
 
 const router = express.Router();
 
 // GET all transactions
 router.get('/', getAllTransactions);
+
+// GET transaction details (must come before /:id)
+router.get('/:id/details', getTransactionDetails);
 
 // GET transaction by ID
 router.get('/:id', getTransactionById);

@@ -5,13 +5,17 @@ import {
   createUser,
   updateUser,
   deleteUser,
-  getUsersByCenter
+  getUsersByCenter,
+  getUserDetails
 } from '../controllers/user.js';
 
 const router = express.Router();
 
 // GET all users
 router.get('/', getAllUsers);
+
+// GET user details (must come before /:id)
+router.get('/:id/details', getUserDetails);
 
 // GET user by ID
 router.get('/:id', getUserById);

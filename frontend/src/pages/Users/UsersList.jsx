@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Plus } from 'lucide-react';
 import UserCard from '../../components/cards/UserCard';
 import Modal from '../../components/common/Modal';
@@ -9,6 +10,7 @@ import { userAPI, centerAPI } from '../../api';
 import toast from 'react-hot-toast';
 
 const UsersList = () => {
+  const navigate = useNavigate();
   const [users, setUsers] = useState([]);
   const [centers, setCenters] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -189,6 +191,7 @@ const UsersList = () => {
             <UserCard
               key={user._id}
               user={user}
+              onView={(u) => navigate(`/users/${u._id}`)}
               onEdit={(u) => {
                 setSelectedUser(u);
                 setShowForm(true);

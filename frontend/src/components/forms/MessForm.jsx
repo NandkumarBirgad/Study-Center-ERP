@@ -137,7 +137,7 @@ const MessForm = ({ initialData, centers, hostels, onSubmit, onCancel }) => {
               <option value="">Select a hostel</option>
               {filteredHostels.map((hostel) => (
                 <option key={hostel._id} value={hostel._id}>
-                  {hostel.hostelName}
+                  {hostel.name}
                 </option>
               ))}
             </select>

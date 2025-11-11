@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Plus, Download, TrendingUp, TrendingDown } from 'lucide-react';
 import Modal from '../../components/common/Modal';
 import LoadingSpinner from '../../components/common/LoadSpinner';
@@ -8,6 +9,7 @@ import toast from 'react-hot-toast';
 import { format } from 'date-fns';
 
 const TransactionsList = () => {
+  const navigate = useNavigate();
   const [transactions, setTransactions] = useState([]);
   const [centers, setCenters] = useState([]);
   const [students, setStudents] = useState([]);
@@ -44,7 +46,18 @@ const TransactionsList = () => {
 
   const handleCreate = async (data) => {
     try {
-      await transactionAPI.create(data);
+      // Map form fields to backend model fields
+      const transactionData = {
+        type: data.type,
+        category: data.category,
+        amount: data.amount,
+        date: data.date,
+        center: data.center,
+        admission: data.student || null, // Map student to admission
+        details: data.description || '', // Map description to details
+        remark: data.remark || ''
+      };
+      await transactionAPI.create(transactionData);
       toast.success('Transaction created successfully');
       setShowForm(false);
       fetchData();
@@ -55,7 +68,18 @@ const TransactionsList = () => {
 
   const handleUpdate = async (data) => {
     try {
-      await transactionAPI.update(selectedTransaction._id, data);
+      // Map form fields to backend model fields
+      const transactionData = {
+        type: data.type,
+        category: data.category,
+        amount: data.amount,
+        date: data.date,
+        center: data.center,
+        admission: data.student || data.admission || null, // Map student to admission
+        details: data.description || data.details || '', // Map description to details
+        remark: data.remark || ''
+      };
+      await transactionAPI.update(selectedTransaction._id, transactionData);
       toast.success('Transaction updated successfully');
       setShowForm(false);
       setSelectedTransaction(null);
@@ -239,7 +263,11 @@ const TransactionsList = () => {
                 </tr>
               ) : (
                 filteredTransactions.map((transaction) => (
-                  <tr key={transaction._id} className="hover:bg-gray-50">
+                  <tr 
+                    key={transaction._id} 
+                    className="hover:bg-gray-50 cursor-pointer"
+                    onClick={() => navigate(`/transactions/${transaction._id}`)}
+                  >
                     <td className="px-6 py-4 text-sm text-gray-700">
                       {transaction.date
                         ? format(new Date(transaction.date), 'dd MMM yyyy')
@@ -306,7 +334,17 @@ const TransactionsList = () => {
         size="lg"
       >
         <TransactionForm
-          initialData={selectedTransaction}
+          initialData={selectedTransaction ? {
+            ...selectedTransaction,
+            center: selectedTransaction.center?._id || selectedTransaction.center,
+            student: selectedTransaction.admission?._id || selectedTransaction.admission || '',
+            description: selectedTransaction.details || '',
+            date: selectedTransaction.date 
+              ? (typeof selectedTransaction.date === 'string' 
+                  ? selectedTransaction.date.split('T')[0] 
+                  : new Date(selectedTransaction.date).toISOString().split('T')[0])
+              : new Date().toISOString().split('T')[0]
+          } : null}
           centers={centers}
           students={students}
           onSubmit={selectedTransaction ? handleUpdate : handleCreate}

@@ -8,13 +8,17 @@ import {
   deleteStudent,
   getStudentsByCenter,
   addAddress,
-  removeAddress
+  removeAddress,
+  getStudentDetails
 } from '../controllers/student.js';
 
 const router = express.Router();
 
 // GET all students
 router.get('/', getAllStudents);
+
+// GET student details (must come before /:id)
+router.get('/:id/details', getStudentDetails);
 
 // GET student by ID
 router.get('/:id', getStudentById);

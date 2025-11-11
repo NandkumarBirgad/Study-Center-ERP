@@ -27,7 +27,7 @@ const HostelCard = ({ hostel, onView, onEdit, onDelete }) => {
       </div>
 
       <h3 className="text-lg font-semibold text-gray-900 mb-2">
-        {hostel.hostelName}
+        {hostel.name}
       </h3>
 
       <div className="space-y-2 mb-4">

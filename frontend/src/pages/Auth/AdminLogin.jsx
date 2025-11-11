@@ -32,7 +32,7 @@ const AdminLogin = () => {
     setLoading(true);
     try {
       const response = await authAPI.adminLogin(formData);
-      console.group(response)
+      console.log(response)
       login(response.data.token, response.data.user, 'admin');
       navigate('/dashboard');
       toast.success('Login successful!');
@@ -44,15 +44,15 @@ const AdminLogin = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-indigo-600 via-purple-600 to-pink-600 flex items-center justify-center p-4">
+    <div className="min-h-screen  flex items-center justify-center p-4">
       <div className="max-w-md w-full">
         {/* Logo/Header */}
         <div className="text-center mb-8">
           <div className="inline-flex items-center justify-center w-16 h-16 bg-white rounded-full mb-4">
             <Shield className="w-8 h-8 text-indigo-600" />
           </div>
-          <h1 className="text-3xl font-bold text-white mb-2">Admin Login</h1>
-          <p className="text-indigo-100">Hostel Management System</p>
+          <h1 className="text-3xl font-bold text-black mb-2">Admin Login</h1>
+          <p className="text-black-100">Hostel Management System</p>
         </div>
 
         {/* Login Card */}

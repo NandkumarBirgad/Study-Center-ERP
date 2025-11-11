@@ -13,7 +13,7 @@ export const getAllTransactions = async (req, res) => {
       limit = 10 
     } = req.query;
     
-    const query = {};
+    const query = { deleted: false };
     
     if (center) query.center = center;
     if (type) query.type = type;
@@ -47,7 +47,7 @@ export const getAllTransactions = async (req, res) => {
 // Get transaction by ID
 export const getTransactionById = async (req, res) => {
   try {
-    const transaction = await Transaction.findById(req.params.id)
+    const transaction = await Transaction.findOne({ _id: req.params.id, deleted: false })
       .populate('center', 'centerName city state')
       .populate('admission', 'rscNumber studentName');
     
@@ -82,8 +82,8 @@ export const createTransaction = async (req, res) => {
 // Update transaction
 export const updateTransaction = async (req, res) => {
   try {
-    const transaction = await Transaction.findByIdAndUpdate(
-      req.params.id,
+    const transaction = await Transaction.findOneAndUpdate(
+      { _id: req.params.id, deleted: false },
       req.body,
       { new: true, runValidators: true }
     )
@@ -100,10 +100,14 @@ export const updateTransaction = async (req, res) => {
   }
 };
 
-// Delete transaction
+// Delete transaction (soft delete)
 export const deleteTransaction = async (req, res) => {
   try {
-    const transaction = await Transaction.findByIdAndDelete(req.params.id);
+    const transaction = await Transaction.findByIdAndUpdate(
+      req.params.id,
+      { deleted: true },
+      { new: true }
+    );
     
     if (!transaction) {
       return res.status(404).json({ error: 'Transaction not found' });
@@ -119,7 +123,7 @@ export const deleteTransaction = async (req, res) => {
 export const getTransactionsByCenter = async (req, res) => {
   try {
     const { startDate, endDate } = req.query;
-    const query = { center: req.params.centerId };
+    const query = { center: req.params.centerId, deleted: false };
 
     if (startDate || endDate) {
       query.date = {};
@@ -142,7 +146,7 @@ export const getTransactionsByCenter = async (req, res) => {
 export const getTransactionSummary = async (req, res) => {
   try {
     const { startDate, endDate } = req.query;
-    const matchStage = { center: req.params.centerId };
+    const matchStage = { center: req.params.centerId, deleted: false };
 
     if (startDate || endDate) {
       matchStage.date = {};
@@ -187,7 +191,7 @@ export const getTransactionSummary = async (req, res) => {
 export const getCategoryBreakdown = async (req, res) => {
   try {
     const { startDate, endDate, type } = req.query;
-    const matchStage = { center: req.params.centerId };
+    const matchStage = { center: req.params.centerId, deleted: false };
 
     if (type) matchStage.type = type;
     if (startDate || endDate) {
@@ -210,6 +214,32 @@ export const getCategoryBreakdown = async (req, res) => {
 
     res.status(200).json(breakdown);
   } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
+// Get transaction details
+export const getTransactionDetails = async (req, res) => {
+  try {
+    const transactionId = req.params.id;
+    
+    // Get transaction info with populated data
+    const transaction = await Transaction.findOne({ 
+      _id: transactionId, 
+      deleted: false 
+    })
+      .populate('center', 'centerName city state')
+      .populate('admission', 'rscNumber studentName mobileNumber');
+    
+    if (!transaction) {
+      return res.status(404).json({ error: 'Transaction not found' });
+    }
+
+    res.status(200).json({
+      transaction
+    });
+  } catch (error) {
+    console.log(error);
     res.status(500).json({ error: error.message });
   }
 };

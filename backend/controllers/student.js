@@ -1,10 +1,11 @@
 import Student from "../models/Student.js";
+import Transaction from "../models/Transaction.js";
 
 // Get all students
 export const getAllStudents = async (req, res) => {
   try {
     const { center, rscNumber, studentName, page = 1, limit = 10 } = req.query;
-    const query = {};
+    const query = { deleted: false };
 
     if (center) query.center = center;
     if (rscNumber) query.rscNumber = new RegExp(rscNumber, "i");
@@ -32,7 +33,7 @@ export const getAllStudents = async (req, res) => {
 // Get student by ID
 export const getStudentById = async (req, res) => {
   try {
-    const student = await Student.findById(req.params.id).populate(
+    const student = await Student.findOne({ _id: req.params.id, deleted: false }).populate(
       "center",
       "centerName city state"
     );
@@ -52,6 +53,7 @@ export const getStudentByRSC = async (req, res) => {
   try {
     const student = await Student.findOne({
       rscNumber: req.params.rscNumber,
+      deleted: false
     }).populate("center", "centerName city state");
 
     if (!student) {
@@ -74,6 +76,7 @@ export const createStudent = async (req, res) => {
 
     const latestStudent = await Student.findOne({
       rscNumber: new RegExp(`^${yearPrefix}`),
+      deleted: false
     })
       .sort({ rscNumber: -1 })
       .select("rscNumber");
@@ -105,10 +108,11 @@ export const createStudent = async (req, res) => {
 // Update student
 export const updateStudent = async (req, res) => {
   try {
-    const student = await Student.findByIdAndUpdate(req.params.id, req.body, {
-      new: true,
-      runValidators: true,
-    }).populate("center", "centerName city state");
+    const student = await Student.findOneAndUpdate(
+      { _id: req.params.id, deleted: false },
+      req.body,
+      { new: true, runValidators: true }
+    ).populate("center", "centerName city state");
 
     if (!student) {
       return res.status(404).json({ error: "Student not found" });
@@ -120,10 +124,14 @@ export const updateStudent = async (req, res) => {
   }
 };
 
-// Delete student
+// Delete student (soft delete)
 export const deleteStudent = async (req, res) => {
   try {
-    const student = await Student.findByIdAndDelete(req.params.id);
+    const student = await Student.findByIdAndUpdate(
+      req.params.id,
+      { deleted: true },
+      { new: true }
+    );
 
     if (!student) {
       return res.status(404).json({ error: "Student not found" });
@@ -138,7 +146,7 @@ export const deleteStudent = async (req, res) => {
 // Get students by center
 export const getStudentsByCenter = async (req, res) => {
   try {
-    const students = await Student.find({ center: req.params.centerId })
+    const students = await Student.find({ center: req.params.centerId, deleted: false })
       .populate("center", "centerName city state")
       .sort({ admissionDate: -1 });
 
@@ -153,7 +161,7 @@ export const addAddress = async (req, res) => {
   try {
     const { addressType, addressLine } = req.body;
 
-    const student = await Student.findById(req.params.id);
+    const student = await Student.findOne({ _id: req.params.id, deleted: false });
     if (!student) {
       return res.status(404).json({ error: "Student not found" });
     }
@@ -170,7 +178,7 @@ export const addAddress = async (req, res) => {
 // Remove address from student
 export const removeAddress = async (req, res) => {
   try {
-    const student = await Student.findById(req.params.id);
+    const student = await Student.findOne({ _id: req.params.id, deleted: false });
     if (!student) {
       return res.status(404).json({ error: "Student not found" });
     }
@@ -181,5 +189,47 @@ export const removeAddress = async (req, res) => {
     res.status(200).json(student);
   } catch (error) {
     res.status(400).json({ error: error.message });
+  }
+};
+
+// Get student details with all related data
+export const getStudentDetails = async (req, res) => {
+  try {
+    const studentId = req.params.id;
+    
+    // Get student info
+    const student = await Student.findOne({ _id: studentId, deleted: false })
+      .populate("center", "centerName city state");
+    
+    if (!student) {
+      return res.status(404).json({ error: "Student not found" });
+    }
+
+    // Get related transactions
+    const transactions = await Transaction.find({ 
+      admission: studentId, 
+      deleted: false 
+    })
+      .populate('center', 'centerName city state')
+      .sort({ date: -1 })
+      .limit(50);
+
+    const transactionCount = await Transaction.countDocuments({ 
+      admission: studentId, 
+      deleted: false 
+    });
+
+    res.status(200).json({
+      student,
+      statistics: {
+        transactions: transactionCount
+      },
+      data: {
+        transactions
+      }
+    });
+  } catch (error) {
+    console.log(error);
+    res.status(500).json({ error: error.message });
   }
 };

@@ -7,6 +7,9 @@ export const transactionAPI = {
   // GET transaction by ID
   getById: (id) => axios.get(`/transactions/${id}`),
   
+  // GET transaction details
+  getDetails: (id) => axios.get(`/transactions/${id}/details`),
+  
   // GET transactions by center
   getByCenter: (centerId, params) => axios.get(`/transactions/center/${centerId}`, { params }),
   

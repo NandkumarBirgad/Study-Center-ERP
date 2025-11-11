@@ -20,7 +20,7 @@ const messSchema = new mongoose.Schema(
     hostel: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Hostel",
-      required: true,
+      required: false, // Can be unallocated
     },
     capacity: {
       type: Number,
@@ -36,6 +36,10 @@ const messSchema = new mongoose.Schema(
       type: String,
       enum: ["ACTIVE", "INACTIVE"],
       default: "ACTIVE",
+    },
+    deleted: {
+      type: Boolean,
+      default: false
     },
   },
   { timestamps: true }

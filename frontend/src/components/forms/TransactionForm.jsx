@@ -8,18 +8,20 @@ const TransactionForm = ({
   onCancel,
 }) => {
   const [formData, setFormData] = useState({
-    type: "CREDIT", // default backend-friendly value
-    category: "",
-    amount: "",
-    description: "",
-    date: new Date().toISOString().split("T")[0],
-    center: "",
-    student: "",
-    paymentMethod: "Cash",
-    referenceNumber: "",
-    ...initialData,
-    center: initialData?.center?._id || "",
-    student: initialData?.student?._id || "",
+    type: initialData?.type || "CREDIT",
+    category: initialData?.category || "",
+    amount: initialData?.amount || "",
+    description: initialData?.description || initialData?.details || "",
+    date: initialData?.date 
+      ? (typeof initialData.date === 'string' 
+          ? initialData.date.split('T')[0] 
+          : new Date(initialData.date).toISOString().split('T')[0])
+      : new Date().toISOString().split("T")[0],
+    center: initialData?.center?._id || initialData?.center || "",
+    student: initialData?.student?._id || initialData?.student || initialData?.admission?._id || initialData?.admission || "",
+    paymentMethod: initialData?.paymentMethod || "Cash",
+    referenceNumber: initialData?.referenceNumber || "",
+    remark: initialData?.remark || "",
   });
 
   const [errors, setErrors] = useState({});
@@ -210,9 +212,9 @@ const TransactionForm = ({
             className="input"
           >
             <option value="">Select a student</option>
-            {students.map((student) => (
+            {students && students.map((student) => (
               <option key={student._id} value={student._id}>
-                {student.firstName} {student.lastName} ({student.rscNumber})
+                {student.studentName || student.firstName || 'N/A'} ({student.rscNumber || 'N/A'})
               </option>
             ))}
           </select>
@@ -264,6 +266,21 @@ const TransactionForm = ({
             rows="3"
             className="input"
             placeholder="Enter transaction description"
+          />
+        </div>
+
+        {/* Remark */}
+        <div className="md:col-span-2">
+          <label className="block text-sm font-medium text-gray-700 mb-1">
+            Remark
+          </label>
+          <textarea
+            name="remark"
+            value={formData.remark}
+            onChange={handleChange}
+            rows="2"
+            className="input"
+            placeholder="Enter any additional remarks"
           />
         </div>
       </div>

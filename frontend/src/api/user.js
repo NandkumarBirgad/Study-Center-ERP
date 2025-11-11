@@ -7,6 +7,9 @@ export const userAPI = {
   // GET user by ID
   getById: (id) => axios.get(`/users/${id}`),
   
+  // GET user details
+  getDetails: (id) => axios.get(`/users/${id}/details`),
+  
   // GET users by center
   getByCenter: (centerId) => axios.get(`/users/center/${centerId}`),
   

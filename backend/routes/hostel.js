@@ -6,13 +6,17 @@ import {
   updateHostel,
   deleteHostel,
   getHostelsByCenter,
-  getHostelsByType
+  getHostelsByType,
+  getHostelDetails
 } from '../controllers/hostel.js';
 
 const router = express.Router();
 
 // GET all hostels
 router.get('/', getAllHostels);
+
+// GET hostel details with all related data (must come before /:id)
+router.get('/:id/details', getHostelDetails);
 
 // GET hostel by ID
 router.get('/:id', getHostelById);

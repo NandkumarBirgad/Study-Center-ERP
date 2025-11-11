@@ -238,7 +238,7 @@ const HostelsList = () => {
         }}
         onConfirm={handleDelete}
         title="Delete Hostel"
-        message={`Are you sure you want to delete "${selectedHostel?.hostelName}"? This action cannot be undone.`}
+        message={`Are you sure you want to delete "${selectedHostel?.name}"? This action cannot be undone.`}
       />
     </div>
   );

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Country, State, City } from 'country-state-city';
 
 const CenterForm = ({ initialData, onSubmit, onCancel }) => {
   const [formData, setFormData] = useState({
@@ -14,6 +15,57 @@ const CenterForm = ({ initialData, onSubmit, onCancel }) => {
 
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
+  
+  // Get India country code
+  const indiaCountry = Country.getAllCountries().find(country => country.isoCode === 'IN');
+  const [selectedState, setSelectedState] = useState(null);
+  const [availableStates, setAvailableStates] = useState([]);
+  const [availableCities, setAvailableCities] = useState([]);
+
+  // Initialize states on mount
+  useEffect(() => {
+    if (indiaCountry) {
+      const states = State.getStatesOfCountry('IN');
+      setAvailableStates(states);
+      
+      // If initial data has state, set it and load cities
+      if (initialData?.state) {
+        const stateObj = states.find(s => s.name === initialData.state);
+        if (stateObj) {
+          setSelectedState(stateObj.isoCode);
+          const cities = City.getCitiesOfState('IN', stateObj.isoCode);
+          setAvailableCities(cities);
+        }
+      }
+    }
+  }, [initialData, indiaCountry]);
+
+  const handleStateChange = (e) => {
+    const stateIsoCode = e.target.value;
+    setSelectedState(stateIsoCode);
+    
+    if (stateIsoCode) {
+      const stateObj = availableStates.find(s => s.isoCode === stateIsoCode);
+      setFormData((prev) => ({ ...prev, state: stateObj?.name || '', city: '' }));
+      const cities = City.getCitiesOfState('IN', stateIsoCode);
+      setAvailableCities(cities);
+    } else {
+      setFormData((prev) => ({ ...prev, state: '', city: '' }));
+      setAvailableCities([]);
+    }
+    
+    if (errors.state) {
+      setErrors((prev) => ({ ...prev, state: '' }));
+    }
+  };
+
+  const handleCityChange = (e) => {
+    const cityName = e.target.value;
+    setFormData((prev) => ({ ...prev, city: cityName }));
+    if (errors.city) {
+      setErrors((prev) => ({ ...prev, city: '' }));
+    }
+  };
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -102,39 +154,50 @@ const CenterForm = ({ initialData, onSubmit, onCancel }) => {
           />
         </div>
 
-        {/* City */}
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">
-            City *
-          </label>
-          <input
-            type="text"
-            name="city"
-            value={formData.city}
-            onChange={handleChange}
-            className={`input ${errors.city ? 'border-red-500' : ''}`}
-            placeholder="Enter city"
-          />
-          {errors.city && (
-            <p className="text-red-500 text-sm mt-1">{errors.city}</p>
-          )}
-        </div>
-
         {/* State */}
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-1">
             State *
           </label>
-          <input
-            type="text"
+          <select
             name="state"
-            value={formData.state}
-            onChange={handleChange}
+            value={selectedState || ''}
+            onChange={handleStateChange}
             className={`input ${errors.state ? 'border-red-500' : ''}`}
-            placeholder="Enter state"
-          />
+          >
+            <option value="">Select a state</option>
+            {availableStates.map((state) => (
+              <option key={state.isoCode} value={state.isoCode}>
+                {state.name}
+              </option>
+            ))}
+          </select>
           {errors.state && (
             <p className="text-red-500 text-sm mt-1">{errors.state}</p>
+          )}
+        </div>
+
+        {/* City */}
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">
+            City *
+          </label>
+          <select
+            name="city"
+            value={formData.city}
+            onChange={handleCityChange}
+            className={`input ${errors.city ? 'border-red-500' : ''}`}
+            disabled={!selectedState}
+          >
+            <option value="">Select a city</option>
+            {availableCities.map((city) => (
+              <option key={city.name} value={city.name}>
+                {city.name}
+              </option>
+            ))}
+          </select>
+          {errors.city && (
+            <p className="text-red-500 text-sm mt-1">{errors.city}</p>
           )}
         </div>
 

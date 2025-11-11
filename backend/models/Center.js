@@ -9,8 +9,11 @@ const centerSchema = new mongoose.Schema({
     },
     state:{
         type: String
+    },
+    deleted: {
+        type: Boolean,
+        default: false
     }
-
 })
 
 export default mongoose.model('Center', centerSchema);

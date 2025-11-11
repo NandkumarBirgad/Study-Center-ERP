@@ -7,6 +7,9 @@ export const hostelAPI = {
   // GET hostel by ID
   getById: (id) => axios.get(`/hostels/${id}`),
   
+  // GET hostel details with all related data
+  getDetails: (id) => axios.get(`/hostels/${id}/details`),
+  
   // GET hostels by center
   getByCenter: (centerId) => axios.get(`/hostels/center/${centerId}`),
   

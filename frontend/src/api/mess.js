@@ -7,6 +7,9 @@ export const messAPI = {
   // GET mess by ID
   getById: (id) => axios.get(`/mess/${id}`),
   
+  // GET mess details
+  getDetails: (id) => axios.get(`/mess/${id}/details`),
+  
   // GET mess by center
   getByCenter: (centerId) => axios.get(`/mess/center/${centerId}`),
   

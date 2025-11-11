@@ -10,6 +10,9 @@ export const centerAPI = {
   // GET center statistics
   getStats: (id) => axios.get(`/centers/${id}/stats`),
   
+  // GET center details with all related data
+  getDetails: (id) => axios.get(`/centers/${id}/details`),
+  
   // CREATE new center
   create: (data) => axios.post('/centers', data),
   

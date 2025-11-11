@@ -5,7 +5,7 @@ import bcrypt from 'bcryptjs';
 export const getAllUsers = async (req, res) => {
   try {
     const { role, center, page = 1, limit = 10 } = req.query;
-    const query = {};
+    const query = { deleted: false };
     
     if (role) query.role = role;
     if (center) query.center = center;
@@ -32,8 +32,9 @@ export const getAllUsers = async (req, res) => {
 // Get user by ID
 export const getUserById = async (req, res) => {
   try {
-    const user = await User.findById(req.params.id)
-      .populate('center', 'centerName city state');
+    const user = await User.findOne({ _id: req.params.id, deleted: false })
+      .populate('center', 'centerName city state')
+      .select('-password');
     
     if (!user) {
       return res.status(404).json({ error: 'User not found' });
@@ -99,11 +100,13 @@ export const updateUser = async (req, res) => {
       updateData.password = await bcrypt.hash(password, 10);
     }
 
-    const user = await User.findByIdAndUpdate(
-      req.params.id,
+    const user = await User.findOneAndUpdate(
+      { _id: req.params.id, deleted: false },
       updateData,
       { new: true, runValidators: true }
-    ).populate('center', 'centerName city state');
+    )
+      .populate('center', 'centerName city state')
+      .select('-password');
 
     if (!user) {
       return res.status(404).json({ error: 'User not found' });
@@ -115,10 +118,14 @@ export const updateUser = async (req, res) => {
   }
 };
 
-// Delete user
+// Delete user (soft delete)
 export const deleteUser = async (req, res) => {
   try {
-    const user = await User.findByIdAndDelete(req.params.id);
+    const user = await User.findByIdAndUpdate(
+      req.params.id,
+      { deleted: true },
+      { new: true }
+    );
     
     if (!user) {
       return res.status(404).json({ error: 'User not found' });
@@ -133,11 +140,35 @@ export const deleteUser = async (req, res) => {
 // Get users by center
 export const getUsersByCenter = async (req, res) => {
   try {
-    const users = await User.find({ center: req.params.centerId })
-      .populate('center', 'centerName city state');
+    const users = await User.find({ center: req.params.centerId, deleted: false })
+      .populate('center', 'centerName city state')
+      .select('-password');
     
     res.status(200).json(users);
   } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
+// Get user details
+export const getUserDetails = async (req, res) => {
+  try {
+    const userId = req.params.id;
+    
+    // Get user info
+    const user = await User.findOne({ _id: userId, deleted: false })
+      .populate('center', 'centerName city state')
+      .select('-password'); // Exclude password
+    
+    if (!user) {
+      return res.status(404).json({ error: 'User not found' });
+    }
+
+    res.status(200).json({
+      user
+    });
+  } catch (error) {
+    console.log(error);
     res.status(500).json({ error: error.message });
   }
 };

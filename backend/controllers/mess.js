@@ -4,7 +4,7 @@ import Mess from '../models/Mess.js';
 export const getAllMess = async (req, res) => {
   try {
     const { center, hostel, page = 1, limit = 10 } = req.query;
-    const query = {};
+    const query = { deleted: false };
     
     if (center) query.center = center;
     if (hostel) query.hostel = hostel;
@@ -32,7 +32,7 @@ export const getAllMess = async (req, res) => {
 // Get mess by ID
 export const getMessById = async (req, res) => {
   try {
-    const mess = await Mess.findById(req.params.id)
+    const mess = await Mess.findOne({ _id: req.params.id, deleted: false })
       .populate('center', 'centerName city state')
       .populate('hostel', 'name type');
     
@@ -67,8 +67,8 @@ export const createMess = async (req, res) => {
 // Update mess
 export const updateMess = async (req, res) => {
   try {
-    const mess = await Mess.findByIdAndUpdate(
-      req.params.id,
+    const mess = await Mess.findOneAndUpdate(
+      { _id: req.params.id, deleted: false },
       req.body,
       { new: true, runValidators: true }
     )
@@ -85,10 +85,14 @@ export const updateMess = async (req, res) => {
   }
 };
 
-// Delete mess
+// Delete mess (soft delete)
 export const deleteMess = async (req, res) => {
   try {
-    const mess = await Mess.findByIdAndDelete(req.params.id);
+    const mess = await Mess.findByIdAndUpdate(
+      req.params.id,
+      { deleted: true },
+      { new: true }
+    );
     
     if (!mess) {
       return res.status(404).json({ error: 'Mess not found' });
@@ -103,7 +107,7 @@ export const deleteMess = async (req, res) => {
 // Get mess facilities by center
 export const getMessByCenter = async (req, res) => {
   try {
-    const messFacilities = await Mess.find({ center: req.params.centerId })
+    const messFacilities = await Mess.find({ center: req.params.centerId, deleted: false })
       .populate('center', 'centerName city state')
       .populate('hostel', 'name type')
       .sort({ messName: 1 });
@@ -117,13 +121,36 @@ export const getMessByCenter = async (req, res) => {
 // Get mess facilities by hostel
 export const getMessByHostel = async (req, res) => {
   try {
-    const messFacilities = await Mess.find({ hostel: req.params.hostelId })
+    const messFacilities = await Mess.find({ hostel: req.params.hostelId, deleted: false })
       .populate('center', 'centerName city state')
       .populate('hostel', 'name type')
       .sort({ messName: 1 });
     
     res.status(200).json(messFacilities);
   } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
+// Get mess details with all related data
+export const getMessDetails = async (req, res) => {
+  try {
+    const messId = req.params.id;
+    
+    // Get mess info with populated center and hostel
+    const mess = await Mess.findOne({ _id: messId, deleted: false })
+      .populate('center', 'centerName city state')
+      .populate('hostel', 'name type address capacity occupancy');
+    
+    if (!mess) {
+      return res.status(404).json({ error: 'Mess not found' });
+    }
+
+    res.status(200).json({
+      mess
+    });
+  } catch (error) {
+    console.log(error);
     res.status(500).json({ error: error.message });
   }
 };

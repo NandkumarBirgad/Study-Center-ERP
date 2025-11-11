@@ -15,11 +15,17 @@ import StudentLogin from './pages/Auth/StudentLogin';
 // Admin Pages
 import Dashboard from './pages/Dashboard';
 import CentersList from './pages/Centers/CentersList';
+import CenterDetail from './pages/Centers/CenterDetail';
 import HostelsList from './pages/Hostels/HostelsList';
+import HostelDetail from './pages/Hostels/HostelDetail';
 import MessList from './pages/Mess/MessList';
+import MessDetail from './pages/Mess/MessDetail';
 import StudentsList from './pages/Students/StudentsList';
+import StudentDetail from './pages/Students/StudentDetail';
 import TransactionsList from './pages/Transaction/TransactionList';
+import TransactionDetail from './pages/Transaction/TransactionDetail';
 import UsersList from './pages/Users/UsersList';
+import UserDetail from './pages/Users/UserDetail';
 
 // Student Pages
 import StudentDashboard from './pages/Students/StudentDashboard';
@@ -68,11 +74,17 @@ function App() {
           >
             <Route index element={<Navigate to="/dashboard" replace />} />
             <Route path="dashboard" element={<Dashboard />} />
+            <Route path="centers/:id" element={<CenterDetail />} />
             <Route path="centers" element={<CentersList />} />
+            <Route path="hostels/:id" element={<HostelDetail />} />
             <Route path="hostels" element={<HostelsList />} />
+            <Route path="mess/:id" element={<MessDetail />} />
             <Route path="mess" element={<MessList />} />
+            <Route path="students/:id" element={<StudentDetail />} />
             <Route path="students" element={<StudentsList />} />
+            <Route path="transactions/:id" element={<TransactionDetail />} />
             <Route path="transactions" element={<TransactionsList />} />
+            <Route path="users/:id" element={<UserDetail />} />
             <Route path="users" element={<UsersList />} />
             <Route path="*" element={<Navigate to="/dashboard" replace />} />
           </Route>
