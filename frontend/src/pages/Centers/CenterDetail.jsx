@@ -14,11 +14,8 @@ import {
   Phone,
   Mail,
   User,
-  Bed,
-  ChefHat,
   FileText,
-  Plus,
-  Link as LinkIcon
+  Plus
 } from 'lucide-react';
 import LoadingSpinner from '../../components/common/LoadSpinner';
 import Modal from '../../components/common/Modal';
@@ -419,164 +416,143 @@ const CenterDetail = () => {
             <Hotel className="w-5 h-5 text-green-600" />
             Hostels ({data.hostels.length})
           </h2>
-          <div className="flex items-center gap-2">
-            {unallocatedHostels.length > 0 && (
-              <button
-                onClick={() => setShowAllocateHostel(true)}
-                className="btn-secondary flex items-center gap-2 text-sm"
-              >
-                <LinkIcon className="w-4 h-4" />
-                Allocate Existing
-              </button>
-            )}
-            <button
-              onClick={() => setShowHostelForm(true)}
-              className="btn-primary flex items-center gap-2 text-sm"
-            >
-              <Plus className="w-4 h-4" />
-              Add New
-            </button>
-            {data.hostels.length > 0 && (
-              <button
-                onClick={() => navigate(`/hostels?center=${id}`)}
-                className="text-sm text-indigo-600 hover:text-indigo-700 font-medium"
-              >
-                View All →
-              </button>
-            )}
-          </div>
+          <button
+            onClick={() => setShowHostelForm(true)}
+            className="btn-primary flex items-center gap-2 text-sm"
+          >
+            <Plus className="w-4 h-4" />
+            Add Hostel
+          </button>
         </div>
         {data.hostels.length === 0 ? (
           <p className="text-gray-500 text-center py-8">No hostels found</p>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {data.hostels.map((hostel) => (
-              <div
-                key={hostel._id}
-                className="border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow"
-              >
-                <div className="flex items-start justify-between mb-2">
-                  <h3 className="font-semibold text-gray-900">{hostel.name}</h3>
-                  <span
-                    className={`px-2 py-1 rounded text-xs font-medium ${
-                      hostel.type === 'Boys'
-                        ? 'bg-blue-100 text-blue-700'
-                        : hostel.type === 'Girls'
-                        ? 'bg-pink-100 text-pink-700'
-                        : 'bg-gray-100 text-gray-700'
-                    }`}
-                  >
-                    {hostel.type}
-                  </span>
-                </div>
-                <p className="text-sm text-gray-600 mb-3">{hostel.address}</p>
-                <div className="flex items-center justify-between text-sm mb-3">
-                  <div className="flex items-center gap-1 text-gray-600">
-                    <Bed className="w-4 h-4" />
-                    <span>
+          <div className="overflow-x-auto">
+            <table className="min-w-full divide-y divide-gray-200">
+              <thead className="bg-gray-50">
+                <tr>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Name
+                  </th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Type
+                  </th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Occupancy
+                  </th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Address
+                  </th>
+                  <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Actions
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="bg-white divide-y divide-gray-200">
+                {data.hostels.map((hostel) => (
+                  <tr key={hostel._id} className="hover:bg-gray-50">
+                    <td className="px-4 py-3 text-sm text-gray-900 font-medium">
+                      {hostel.name}
+                    </td>
+                    <td className="px-4 py-3 text-sm text-gray-600">{hostel.type}</td>
+                    <td className="px-4 py-3 text-sm text-gray-600">
                       {hostel.occupancy || 0}/{hostel.capacity || 0}
-                    </span>
-                  </div>
-                  <span className="text-gray-500">
-                    {Math.round(((hostel.occupancy || 0) / (hostel.capacity || 1)) * 100)}% occupied
-                  </span>
-                </div>
-                <button
-                  onClick={() => {
-                    setHostelToRemove(hostel);
-                    setShowRemoveHostel(true);
-                  }}
-                  className="w-full px-3 py-2 bg-red-50 text-red-600 rounded-lg hover:bg-red-100 transition-colors text-sm font-medium"
-                >
-                  Remove from Center
-                </button>
-              </div>
-            ))}
+                    </td>
+                    <td className="px-4 py-3 text-sm text-gray-600">{hostel.address}</td>
+                    <td className="px-4 py-3 text-right">
+                      <button
+                        onClick={() => {
+                          setHostelToRemove(hostel);
+                          setShowRemoveHostel(true);
+                        }}
+                        className="px-3 py-2 bg-red-50 text-red-600 rounded-lg hover:bg-red-100 transition-colors text-sm font-medium"
+                      >
+                        Remove
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         )}
       </div>
 
-      {/* Mess Facilities Section */}
+      {/* Mess Section */}
       <div className="card">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-xl font-semibold text-gray-900 flex items-center gap-2">
             <UtensilsCrossed className="w-5 h-5 text-orange-600" />
             Mess Facilities ({data.messes.length})
           </h2>
-          <div className="flex items-center gap-2">
-            {unallocatedMesses.length > 0 && (
-              <button
-                onClick={() => setShowAllocateMess(true)}
-                className="btn-secondary flex items-center gap-2 text-sm"
-              >
-                <LinkIcon className="w-4 h-4" />
-                Allocate Existing
-              </button>
-            )}
-            <button
-              onClick={() => setShowMessForm(true)}
-              className="btn-primary flex items-center gap-2 text-sm"
-            >
-              <Plus className="w-4 h-4" />
-              Add New
-            </button>
-            {data.messes.length > 0 && (
-              <button
-                onClick={() => navigate(`/mess?center=${id}`)}
-                className="text-sm text-indigo-600 hover:text-indigo-700 font-medium"
-              >
-                View All →
-              </button>
-            )}
-          </div>
+          <button
+            onClick={() => setShowMessForm(true)}
+            className="btn-primary flex items-center gap-2 text-sm"
+          >
+            <Plus className="w-4 h-4" />
+            Add Mess Facility
+          </button>
         </div>
         {data.messes.length === 0 ? (
           <p className="text-gray-500 text-center py-8">No mess facilities found</p>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {data.messes.map((mess) => (
-              <div
-                key={mess._id}
-                className="border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow"
-              >
-                <div className="flex items-start justify-between mb-2">
-                  <h3 className="font-semibold text-gray-900">{mess.messName}</h3>
-                  <span
-                    className={`px-2 py-1 rounded text-xs font-medium ${
-                      mess.status === 'ACTIVE'
-                        ? 'bg-green-100 text-green-700'
-                        : 'bg-gray-100 text-gray-700'
-                    }`}
-                  >
-                    {mess.status}
-                  </span>
-                </div>
-                {mess.hostel && (
-                  <p className="text-sm text-gray-600 mb-2">
-                    Hostel: {mess.hostel.name} ({mess.hostel.type})
-                  </p>
-                )}
-                <p className="text-sm text-gray-600 mb-3">{mess.addresses}</p>
-                <div className="flex items-center justify-between text-sm mb-3">
-                  <div className="flex items-center gap-1 text-gray-600">
-                    <Users className="w-4 h-4" />
-                    <span>Capacity: {mess.capacity}</span>
-                  </div>
-                  <span className="font-medium text-gray-900">
-                    {formatCurrency(mess.monthlyFee)}/month
-                  </span>
-                </div>
-                <button
-                  onClick={() => {
-                    setMessToRemove(mess);
-                    setShowRemoveMess(true);
-                  }}
-                  className="w-full px-3 py-2 bg-red-50 text-red-600 rounded-lg hover:bg-red-100 transition-colors text-sm font-medium"
-                >
-                  Remove from Center
-                </button>
-              </div>
-            ))}
+          <div className="overflow-x-auto">
+            <table className="min-w-full divide-y divide-gray-200">
+              <thead className="bg-gray-50">
+                <tr>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Name
+                  </th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Status
+                  </th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Capacity
+                  </th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Monthly Fee
+                  </th>
+                  <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Actions
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="bg-white divide-y divide-gray-200">
+                {data.messes.map((mess) => (
+                  <tr key={mess._id} className="hover:bg-gray-50">
+                    <td className="px-4 py-3 text-sm text-gray-900 font-medium">
+                      {mess.messName}
+                    </td>
+                    <td className="px-4 py-3 text-sm">
+                      <span
+                        className={`px-2 py-1 rounded text-xs font-medium ${
+                          mess.status === 'ACTIVE'
+                            ? 'bg-green-100 text-green-700'
+                            : 'bg-gray-100 text-gray-700'
+                        }`}
+                      >
+                        {mess.status}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 text-sm text-gray-600">{mess.capacity}</td>
+                    <td className="px-4 py-3 text-sm text-gray-600">
+                      {formatCurrency(mess.monthlyFee)}
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      <button
+                        onClick={() => {
+                          setMessToRemove(mess);
+                          setShowRemoveMess(true);
+                        }}
+                        className="px-3 py-2 bg-red-50 text-red-600 rounded-lg hover:bg-red-100 transition-colors text-sm font-medium"
+                      >
+                        Remove
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         )}
       </div>

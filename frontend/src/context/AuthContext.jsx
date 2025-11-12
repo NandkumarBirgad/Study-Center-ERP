@@ -1,7 +1,20 @@
-import React, { createContext, useState, useContext, useEffect } from 'react';
+import React, {
+  createContext,
+  useState,
+  useContext,
+  useEffect,
+  useMemo,
+} from 'react';
 import { authAPI } from '../api';
 
 const AuthContext = createContext(null);
+
+const roleDefaultRoutes = {
+  ADMIN: '/dashboard',
+  CENTER_ADMIN: '/center/dashboard',
+  STAFF: '/center/dashboard',
+  ACCOUNTANT: '/accountant/dashboard',
+};
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
@@ -11,23 +24,40 @@ export const AuthProvider = ({ children }) => {
 
   useEffect(() => {
     checkAuth();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const checkAuth = async () => {
     const token = localStorage.getItem('token');
     if (token) {
       try {
-        const response = await authAPI.verify();
-        if (response.type === 'admin') {
-          setUser(response.user);
+        const { data } = await authAPI.verify();
+        const payload = data?.data;
+
+        if (payload?.type === 'admin') {
+          setUser(payload.user);
+          setStudent(null);
           setUserType('admin');
-        } else if (response.type === 'student') {
-          setStudent(response.student);
+        } else if (payload?.type === 'student') {
+          setStudent(payload.student);
+          setUser(null);
           setUserType('student');
+        } else {
+          localStorage.removeItem('token');
+          setUser(null);
+          setStudent(null);
+          setUserType(null);
         }
       } catch (error) {
         localStorage.removeItem('token');
+        setUser(null);
+        setStudent(null);
+        setUserType(null);
       }
+    } else {
+      setUser(null);
+      setStudent(null);
+      setUserType(null);
     }
     setLoading(false);
   };
@@ -36,9 +66,11 @@ export const AuthProvider = ({ children }) => {
     localStorage.setItem('token', token);
     if (type === 'admin') {
       setUser(userData);
+      setStudent(null);
       setUserType('admin');
     } else if (type === 'student') {
       setStudent(userData);
+      setUser(null);
       setUserType('student');
     }
   };
@@ -50,8 +82,23 @@ export const AuthProvider = ({ children }) => {
     setUserType(null);
   };
 
+  const getDefaultRouteForRole = useMemo(() => {
+    return (role) => roleDefaultRoutes[role] || '/admin-login';
+  }, []);
+
   return (
-    <AuthContext.Provider value={{ user, student, userType, loading, login, logout, checkAuth }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        student,
+        userType,
+        loading,
+        login,
+        logout,
+        checkAuth,
+        getDefaultRouteForRole,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );

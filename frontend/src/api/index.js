@@ -4,4 +4,12 @@ export { messAPI } from './mess.js';
 export { studentAPI } from './student.js';
 export { transactionAPI } from './transaction.js';
 export { userAPI } from './user.js';
-export {authAPI} from './auth.js'
+export { authAPI } from './auth.js';
+export { examAPI } from './exam.js';
+export { examMarksAPI } from './examMarks.js';
+export { examRegistrationAPI } from './examRegistration.js';
+export { allocationAPI } from './allocation.js';
+export { meritListAPI } from './meritList.js';
+export { dashboardAPI } from './dashboard.js';
+export { auditAPI } from './audit.js';
+export { searchAPI } from './search.js';

@@ -3,6 +3,7 @@ import axios from './axios.js';
 export const centerAPI = {
   // GET all centers
   getAll: () => axios.get('/centers'),
+  getPublic: () => axios.get('/public/centers'),
   
   // GET center by ID
   getById: (id) => axios.get(`/centers/${id}`),

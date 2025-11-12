@@ -1,14 +1,34 @@
 import Hostel from '../models/Hostel.js';
 import Mess from '../models/Mess.js';
 import Student from '../models/Student.js';
+import { resolveCenterScope, ensureCenterScope } from '../utils/accessControl.js';
 
 // Get all hostels
 export const getAllHostels = async (req, res) => {
   try {
     const { center, type, page = 1, limit = 10 } = req.query;
     const query = { deleted: false };
+
+    const scope = await resolveCenterScope(req);
+    if (scope.denied) {
+      return res.status(scope.status || 403).json({ error: scope.reason });
+    }
     
-    if (center) query.center = center;
+    if (center) {
+      query.center = center;
+    }
+
+    if (!scope.hasFullAccess) {
+      const allowedCenters = scope.centerIds;
+      if (query.center) {
+        if (!allowedCenters.includes(query.center.toString())) {
+          return res.status(403).json({ error: 'You are not authorized to access these hostels' });
+        }
+      } else {
+        query.center = { $in: allowedCenters };
+      }
+    }
+    
     if (type) query.type = type;
 
     const hostels = await Hostel.find(query)
@@ -39,6 +59,11 @@ export const getHostelById = async (req, res) => {
     if (!hostel) {
       return res.status(404).json({ error: 'Hostel not found' });
     }
+
+    const scopeCheck = await ensureCenterScope(req, hostel.center?._id || hostel.center);
+    if (!scopeCheck.allowed) {
+      return res.status(scopeCheck.status || 403).json({ error: scopeCheck.reason });
+    }
     
     res.status(200).json(hostel);
   } catch (error) {
@@ -50,6 +75,11 @@ export const getHostelById = async (req, res) => {
 export const createHostel = async (req, res) => {
   try {
     const hostelData = req.body;
+
+    const scopeCheck = await ensureCenterScope(req, hostelData.center);
+    if (!scopeCheck.allowed) {
+      return res.status(scopeCheck.status || 403).json({ error: scopeCheck.reason });
+    }
     
     const hostel = new Hostel(hostelData);
     await hostel.save();
@@ -69,6 +99,17 @@ export const createHostel = async (req, res) => {
 // Update hostel
 export const updateHostel = async (req, res) => {
   try {
+    const existingHostel = await Hostel.findOne({ _id: req.params.id, deleted: false });
+    if (!existingHostel) {
+      return res.status(404).json({ error: 'Hostel not found' });
+    }
+
+    const targetCenterId = req.body.center || existingHostel.center;
+    const scopeCheck = await ensureCenterScope(req, targetCenterId);
+    if (!scopeCheck.allowed) {
+      return res.status(scopeCheck.status || 403).json({ error: scopeCheck.reason });
+    }
+
     const hostel = await Hostel.findOneAndUpdate(
       { _id: req.params.id, deleted: false },
       req.body,
@@ -91,6 +132,16 @@ export const updateHostel = async (req, res) => {
 // Delete hostel (soft delete)
 export const deleteHostel = async (req, res) => {
   try {
+    const existingHostel = await Hostel.findById(req.params.id).select('center deleted');
+    if (!existingHostel || existingHostel.deleted) {
+      return res.status(404).json({ error: 'Hostel not found' });
+    }
+
+    const scopeCheck = await ensureCenterScope(req, existingHostel.center);
+    if (!scopeCheck.allowed) {
+      return res.status(scopeCheck.status || 403).json({ error: scopeCheck.reason });
+    }
+
     const hostel = await Hostel.findByIdAndUpdate(
       req.params.id,
       { deleted: true },
@@ -110,6 +161,11 @@ export const deleteHostel = async (req, res) => {
 // Get hostels by center
 export const getHostelsByCenter = async (req, res) => {
   try {
+    const scopeCheck = await ensureCenterScope(req, req.params.centerId);
+    if (!scopeCheck.allowed) {
+      return res.status(scopeCheck.status || 403).json({ error: scopeCheck.reason });
+    }
+
     const hostels = await Hostel.find({ center: req.params.centerId, deleted: false })
       .populate('center', 'centerName city state')
       .sort({ name: 1 });
@@ -124,7 +180,17 @@ export const getHostelsByCenter = async (req, res) => {
 export const getHostelsByType = async (req, res) => {
   try {
     const { type } = req.params;
-    const hostels = await Hostel.find({ type, deleted: false })
+    const scope = await resolveCenterScope(req);
+    if (scope.denied) {
+      return res.status(scope.status || 403).json({ error: scope.reason });
+    }
+
+    const query = { type, deleted: false };
+    if (!scope.hasFullAccess) {
+      query.center = { $in: scope.centerIds };
+    }
+
+    const hostels = await Hostel.find(query)
       .populate('center', 'centerName city state')
       .sort({ name: 1 });
     
@@ -139,7 +205,6 @@ export const getHostelDetails = async (req, res) => {
   try {
     const hostelId = req.params.id;
     
-    // Get hostel info
     const hostel = await Hostel.findOne({ _id: hostelId, deleted: false })
       .populate('center', 'centerName city state');
     
@@ -147,29 +212,34 @@ export const getHostelDetails = async (req, res) => {
       return res.status(404).json({ error: 'Hostel not found' });
     }
 
-    // Get all related data in parallel
-    const [messes, stats] = await Promise.all([
-      // Get mess facilities for this hostel
+    const scopeCheck = await ensureCenterScope(req, hostel.center?._id || hostel.center);
+    if (!scopeCheck.allowed) {
+      return res.status(scopeCheck.status || 403).json({ error: scopeCheck.reason });
+    }
+
+    const [messes, students] = await Promise.all([
       Mess.find({ hostel: hostelId, deleted: false })
         .populate('center', 'centerName city state')
         .populate('hostel', 'name type')
         .sort({ messName: 1 }),
-      
-      // Get statistics
-      Promise.all([
-        Mess.countDocuments({ hostel: hostelId, deleted: false }),
-        Student.countDocuments({ center: hostel.center._id, deleted: false }) // Students in the same center
-      ])
+      Student.find({ hostel: hostelId, deleted: false })
+        .populate('center', 'centerName city state')
+        .populate('mess', 'messName status')
+        .sort({ admissionDate: -1 })
     ]);
 
     res.status(200).json({
       hostel,
       statistics: {
-        messes: stats[0],
-        studentsInCenter: stats[1] // Students in the same center as this hostel
+        messes: messes.length,
+        students: students.length,
+        occupancyRate: hostel.capacity
+          ? Math.round(((hostel.occupancy || 0) / hostel.capacity) * 100)
+          : 0
       },
       data: {
-        messes
+        messes,
+        students
       }
     });
   } catch (error) {

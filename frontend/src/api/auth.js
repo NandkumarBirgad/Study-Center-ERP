@@ -5,7 +5,7 @@ export const authAPI = {
   
   studentLogin: (data) => axios.post('/auth/student/login', data),
   
-  verify: () => axios.post('/auth/verify'),
+  verify: () => axios.get('/auth/verify'),
   
   logout: () => {
     localStorage.removeItem('token');

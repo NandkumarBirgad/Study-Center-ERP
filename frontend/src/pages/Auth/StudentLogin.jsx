@@ -31,12 +31,16 @@ const StudentLogin = () => {
 
     setLoading(true);
     try {
-      console.log(formData)
-      const response = await authAPI.studentLogin(formData);
-      console.log(response)
-      login(response.data.token, response.data.student, 'student');
+      const { data } = await authAPI.studentLogin(formData);
+      const payload = data?.data;
+
+      if (!payload?.token || !payload?.student) {
+        throw new Error('Invalid login response');
+      }
+
+      login(payload.token, payload.student, 'student');
       toast.success('Login successful!');
-      navigate('/student-dashboard');
+      navigate('/student-dashboard', { replace: true });
     } catch (error) {
       toast.error(error.response?.data?.error || 'Login failed');
     } finally {
@@ -116,8 +120,14 @@ const StudentLogin = () => {
             </p>
           </div>
 
-          {/* Admin Login Link */}
+          {/* Links */}
           <div className="mt-6 text-center">
+            <p className="text-sm text-gray-600 mb-2">
+              New student?{' '}
+              <Link to="/student-register" className="text-blue-600 hover:text-blue-700 font-medium">
+                Register here
+              </Link>
+            </p>
             <p className="text-sm text-gray-600">
               Are you an administrator?{' '}
               <Link to="/admin-login" className="text-blue-600 hover:text-blue-700 font-medium">

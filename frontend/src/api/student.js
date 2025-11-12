@@ -18,6 +18,9 @@ export const studentAPI = {
   
   // CREATE new student
   create: (data) => axios.post('/students', data),
+
+  // PUBLIC registration
+  register: (data) => axios.post('/students/register', data),
   
   // UPDATE student
   update: (id, data) => axios.put(`/students/${id}`, data),

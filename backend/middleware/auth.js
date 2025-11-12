@@ -1,56 +1,84 @@
 import jwt from 'jsonwebtoken';
+import { asyncHandler } from './errorHandler.js';
 
 const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key-change-in-production';
 
-export const authMiddleware = async (req, res, next) => {
+export const authMiddleware = asyncHandler(async (req, res, next) => {
+  const token = req.headers.authorization?.split(' ')[1];
+
+  if (!token) {
+    return res.status(401).json({ 
+      success: false,
+      error: 'Authentication required' 
+    });
+  }
+
   try {
-    const token = req.headers.authorization?.split(' ')[1];
-
-    if (!token) {
-      return res.status(401).json({ error: 'Authentication required' });
-    }
-
     const decoded = jwt.verify(token, JWT_SECRET);
     req.user = decoded;
     next();
   } catch (error) {
     if (error.name === 'JsonWebTokenError') {
-      return res.status(401).json({ error: 'Invalid token' });
+      return res.status(401).json({ 
+        success: false,
+        error: 'Invalid token' 
+      });
     }
     if (error.name === 'TokenExpiredError') {
-      return res.status(401).json({ error: 'Token expired' });
+      return res.status(401).json({ 
+        success: false,
+        error: 'Token expired' 
+      });
     }
-    return res.status(401).json({ error: 'Authentication failed' });
+    return res.status(401).json({ 
+      success: false,
+      error: 'Authentication failed' 
+    });
   }
-};
+});
 
 // Role-based middleware
-export const requireRole = (...roles) => {
-  return (req, res, next) => {
+export const authorizeRoles = (...roles) => {
+  return asyncHandler(async (req, res, next) => {
     if (!req.user) {
-      return res.status(401).json({ error: 'Authentication required' });
+      return res.status(401).json({ 
+        success: false,
+        error: 'Authentication required' 
+      });
     }
 
     if (!roles.includes(req.user.role)) {
-      return res.status(403).json({ error: 'Access denied' });
+      return res.status(403).json({ 
+        success: false,
+        error: 'Access denied. Insufficient permissions.' 
+      });
     }
 
     next();
-  };
+  });
 };
 
 // Student-only middleware
-export const requireStudent = (req, res, next) => {
+export const requireStudent = asyncHandler(async (req, res, next) => {
   if (!req.user || req.user.type !== 'student') {
-    return res.status(403).json({ error: 'Student access only' });
+    return res.status(403).json({ 
+      success: false,
+      error: 'Student access only' 
+    });
   }
   next();
-};
+});
 
-// Admin-only middleware
-export const requireAdmin = (req, res, next) => {
-  if (!req.user || req.user.type !== 'admin') {
-    return res.status(403).json({ error: 'Admin access only' });
+// Admin-only middleware (for backward compatibility)
+export const requireAdmin = asyncHandler(async (req, res, next) => {
+  if (!req.user || (req.user.type !== 'admin' && !['ADMIN', 'CENTER_ADMIN'].includes(req.user.role))) {
+    return res.status(403).json({ 
+      success: false,
+      error: 'Admin access only' 
+    });
   }
   next();
-};
+});
+
+// Legacy export for backward compatibility
+export const requireRole = authorizeRoles;

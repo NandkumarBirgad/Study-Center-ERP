@@ -1,4 +1,5 @@
 import Transaction from '../models/Transaction.js';
+import { resolveCenterScope, ensureCenterScope } from '../utils/accessControl.js';
 
 // Get all transactions
 export const getAllTransactions = async (req, res) => {
@@ -14,6 +15,11 @@ export const getAllTransactions = async (req, res) => {
     } = req.query;
     
     const query = { deleted: false };
+
+    const scope = await resolveCenterScope(req, { includeAccountant: true });
+    if (scope.denied) {
+      return res.status(scope.status || 403).json({ error: scope.reason });
+    }
     
     if (center) query.center = center;
     if (type) query.type = type;
@@ -22,6 +28,17 @@ export const getAllTransactions = async (req, res) => {
       query.date = {};
       if (startDate) query.date.$gte = new Date(startDate);
       if (endDate) query.date.$lte = new Date(endDate);
+    }
+
+    if (!scope.hasFullAccess) {
+      const allowedCenters = scope.centerIds;
+      if (query.center) {
+        if (!allowedCenters.includes(query.center.toString())) {
+          return res.status(403).json({ error: 'You are not authorized to access transactions for this center' });
+        }
+      } else {
+        query.center = { $in: allowedCenters };
+      }
     }
 
     const transactions = await Transaction.find(query)
@@ -54,6 +71,11 @@ export const getTransactionById = async (req, res) => {
     if (!transaction) {
       return res.status(404).json({ error: 'Transaction not found' });
     }
+
+    const scopeCheck = await ensureCenterScope(req, transaction.center?._id || transaction.center, { includeAccountant: true });
+    if (!scopeCheck.allowed) {
+      return res.status(scopeCheck.status || 403).json({ error: scopeCheck.reason });
+    }
     
     res.status(200).json(transaction);
   } catch (error) {
@@ -65,6 +87,15 @@ export const getTransactionById = async (req, res) => {
 export const createTransaction = async (req, res) => {
   try {
     const transactionData = req.body;
+
+    if (!transactionData.center) {
+      return res.status(400).json({ error: 'Center is required for a transaction' });
+    }
+
+    const scopeCheck = await ensureCenterScope(req, transactionData.center, { includeAccountant: true });
+    if (!scopeCheck.allowed) {
+      return res.status(scopeCheck.status || 403).json({ error: scopeCheck.reason });
+    }
     
     const transaction = new Transaction(transactionData);
     await transaction.save();
@@ -82,6 +113,17 @@ export const createTransaction = async (req, res) => {
 // Update transaction
 export const updateTransaction = async (req, res) => {
   try {
+    const existingTransaction = await Transaction.findOne({ _id: req.params.id, deleted: false });
+    if (!existingTransaction) {
+      return res.status(404).json({ error: 'Transaction not found' });
+    }
+
+    const targetCenter = req.body.center || existingTransaction.center;
+    const scopeCheck = await ensureCenterScope(req, targetCenter, { includeAccountant: true });
+    if (!scopeCheck.allowed) {
+      return res.status(scopeCheck.status || 403).json({ error: scopeCheck.reason });
+    }
+
     const transaction = await Transaction.findOneAndUpdate(
       { _id: req.params.id, deleted: false },
       req.body,
@@ -103,6 +145,16 @@ export const updateTransaction = async (req, res) => {
 // Delete transaction (soft delete)
 export const deleteTransaction = async (req, res) => {
   try {
+    const existingTransaction = await Transaction.findById(req.params.id).select('center deleted');
+    if (!existingTransaction || existingTransaction.deleted) {
+      return res.status(404).json({ error: 'Transaction not found' });
+    }
+
+    const scopeCheck = await ensureCenterScope(req, existingTransaction.center, { includeAccountant: true });
+    if (!scopeCheck.allowed) {
+      return res.status(scopeCheck.status || 403).json({ error: scopeCheck.reason });
+    }
+
     const transaction = await Transaction.findByIdAndUpdate(
       req.params.id,
       { deleted: true },
@@ -124,6 +176,11 @@ export const getTransactionsByCenter = async (req, res) => {
   try {
     const { startDate, endDate } = req.query;
     const query = { center: req.params.centerId, deleted: false };
+
+    const scopeCheck = await ensureCenterScope(req, req.params.centerId, { includeAccountant: true });
+    if (!scopeCheck.allowed) {
+      return res.status(scopeCheck.status || 403).json({ error: scopeCheck.reason });
+    }
 
     if (startDate || endDate) {
       query.date = {};
@@ -147,6 +204,11 @@ export const getTransactionSummary = async (req, res) => {
   try {
     const { startDate, endDate } = req.query;
     const matchStage = { center: req.params.centerId, deleted: false };
+
+    const scopeCheck = await ensureCenterScope(req, req.params.centerId, { includeAccountant: true });
+    if (!scopeCheck.allowed) {
+      return res.status(scopeCheck.status || 403).json({ error: scopeCheck.reason });
+    }
 
     if (startDate || endDate) {
       matchStage.date = {};
@@ -193,6 +255,11 @@ export const getCategoryBreakdown = async (req, res) => {
     const { startDate, endDate, type } = req.query;
     const matchStage = { center: req.params.centerId, deleted: false };
 
+    const scopeCheck = await ensureCenterScope(req, req.params.centerId, { includeAccountant: true });
+    if (!scopeCheck.allowed) {
+      return res.status(scopeCheck.status || 403).json({ error: scopeCheck.reason });
+    }
+
     if (type) matchStage.type = type;
     if (startDate || endDate) {
       matchStage.date = {};
@@ -233,6 +300,11 @@ export const getTransactionDetails = async (req, res) => {
     
     if (!transaction) {
       return res.status(404).json({ error: 'Transaction not found' });
+    }
+
+    const scopeCheck = await ensureCenterScope(req, transaction.center?._id || transaction.center, { includeAccountant: true });
+    if (!scopeCheck.allowed) {
+      return res.status(scopeCheck.status || 403).json({ error: scopeCheck.reason });
     }
 
     res.status(200).json({

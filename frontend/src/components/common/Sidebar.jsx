@@ -11,18 +11,29 @@ import {
   Menu,
   X,
   Settings,
+  ClipboardList,
+  Shield
 } from 'lucide-react';
 
-const Sidebar = ({ isOpen, setIsOpen }) => {
-  const menuItems = [
-    { path: '/dashboard', name: 'Dashboard', icon: Home },
-    { path: '/centers', name: 'Centers', icon: Building2 },
-    { path: '/hostels', name: 'Hostels', icon: Hotel },
-    { path: '/mess', name: 'Mess', icon: UtensilsCrossed },
-    { path: '/students', name: 'Students', icon: Users },
-    { path: '/transactions', name: 'Transactions', icon: DollarSign },
-    { path: '/users', name: 'Users', icon: User },
-  ];
+const defaultMenuItems = [
+  { path: '/dashboard', name: 'Dashboard', icon: Home },
+  { path: '/centers', name: 'Centers', icon: Building2 },
+  { path: '/hostels', name: 'Hostels', icon: Hotel },
+  { path: '/mess', name: 'Mess', icon: UtensilsCrossed },
+  { path: '/students', name: 'Students', icon: Users },
+  { path: '/transactions', name: 'Transactions', icon: DollarSign },
+  { path: '/users', name: 'Users', icon: User },
+  { path: '/exams', name: 'Exams', icon: ClipboardList },
+  { path: '/audit-logs', name: 'Audit Logs', icon: Shield },
+];
+
+const Sidebar = ({
+  isOpen,
+  setIsOpen,
+  menuItems = defaultMenuItems,
+  title = 'HMS',
+  showSettings = true
+}) => {
 
   return (
     <div
@@ -35,7 +46,7 @@ const Sidebar = ({ isOpen, setIsOpen }) => {
         <div className="flex items-center justify-between">
           {isOpen && (
             <h1 className="text-xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">
-              HMS
+              {title}
             </h1>
           )}
           <button
@@ -71,12 +82,14 @@ const Sidebar = ({ isOpen, setIsOpen }) => {
       </nav>
 
       {/* Footer */}
-      <div className="p-4 border-t border-gray-200">
-        <button className="w-full flex items-center space-x-3 px-4 py-3 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
-          <Settings className="w-5 h-5 flex-shrink-0" />
-          {isOpen && <span className="font-medium">Settings</span>}
-        </button>
-      </div>
+      {showSettings && (
+        <div className="p-4 border-t border-gray-200">
+          <button className="w-full flex items-center space-x-3 px-4 py-3 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
+            <Settings className="w-5 h-5 flex-shrink-0" />
+            {isOpen && <span className="font-medium">Settings</span>}
+          </button>
+        </div>
+      )}
     </div>
   );
 };

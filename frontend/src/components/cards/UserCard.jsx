@@ -1,7 +1,7 @@
 import React from 'react';
 import { User, Mail, Phone, MapPin } from 'lucide-react';
 
-const UserCard = ({ user, onEdit, onDelete }) => {
+const UserCard = ({ user, onView, onEdit, onDelete }) => {
 const getRoleColor = (role) => {
   switch (role) {
     case "ADMIN":

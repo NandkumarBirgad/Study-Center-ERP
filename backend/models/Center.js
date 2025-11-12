@@ -10,6 +10,12 @@ const centerSchema = new mongoose.Schema({
     state:{
         type: String
     },
+    centerCode: {
+        type: String,
+        unique: true,
+        sparse: true,
+        trim: true
+    },
     deleted: {
         type: Boolean,
         default: false

@@ -10,6 +10,17 @@ const studentSchema = new mongoose.Schema(
     center: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Center",
+      required: [true, "Student must be linked to a Center."],
+    },
+    hostel: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Hostel",
+      default: null,
+    },
+    mess: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Mess",
+      default: null,
     },
     studentName: {
       type: String,
@@ -49,6 +60,12 @@ const studentSchema = new mongoose.Schema(
     admissionDate: {
       type: Date,
       default: Date.now,
+    },
+    prn: {
+      type: String,
+      unique: true,
+      sparse: true,
+      trim: true,
     },
     deleted: {
       type: Boolean,

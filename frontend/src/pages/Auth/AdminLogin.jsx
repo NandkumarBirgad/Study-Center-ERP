@@ -7,7 +7,7 @@ import toast from 'react-hot-toast';
 
 const AdminLogin = () => {
   const navigate = useNavigate();
-  const { login } = useAuth();
+  const { login, getDefaultRouteForRole } = useAuth();
   const [formData, setFormData] = useState({
     email: '',
     password: '',
@@ -31,10 +31,21 @@ const AdminLogin = () => {
 
     setLoading(true);
     try {
-      const response = await authAPI.adminLogin(formData);
-      console.log(response)
-      login(response.data.token, response.data.user, 'admin');
-      navigate('/dashboard');
+      const { data } = await authAPI.adminLogin(formData);
+      const payload = data?.data;
+
+      if (!payload?.token || !payload?.user) {
+        throw new Error('Invalid login response');
+      }
+
+      if (payload.user.role !== 'ADMIN') {
+        toast.error('Please use the appropriate portal for your role.');
+        return;
+      }
+
+      login(payload.token, payload.user, 'admin');
+      const destination = getDefaultRouteForRole(payload.user.role);
+      navigate(destination, { replace: true });
       toast.success('Login successful!');
     } catch (error) {
       toast.error(error.response?.data?.error || 'Login failed');
@@ -106,9 +117,21 @@ const AdminLogin = () => {
             </button>
           </form>
 
-          {/* Student Login Link */}
-          <div className="mt-6 text-center">
-            <p className="text-sm text-gray-600">
+          {/* Portal Links */}
+          <div className="mt-6 text-center space-y-2 text-sm text-gray-600">
+            <p>
+              Center team member?{' '}
+              <Link to="/center-login" className="text-indigo-600 hover:text-indigo-700 font-medium">
+                Center Portal
+              </Link>
+            </p>
+            <p>
+              Accountant?{' '}
+              <Link to="/accountant-login" className="text-indigo-600 hover:text-indigo-700 font-medium">
+                Accountant Portal
+              </Link>
+            </p>
+            <p>
               Are you a student?{' '}
               <Link to="/student-login" className="text-indigo-600 hover:text-indigo-700 font-medium">
                 Student Login

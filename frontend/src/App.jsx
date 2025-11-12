@@ -4,13 +4,17 @@
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
+import { Home, DollarSign } from 'lucide-react';
 import { AuthProvider } from './context/AuthContext';
 import ProtectedRoute from './components/ProtectedRoute';
 import Layout from './components/common/Layout';
 
 // Auth Pages
 import AdminLogin from './pages/Auth/AdminLogin';
+import CenterLogin from './pages/Auth/CenterLogin';
+import AccountantLogin from './pages/Auth/AccountantLogin';
 import StudentLogin from './pages/Auth/StudentLogin';
+import StudentRegister from './pages/Auth/StudentRegister';
 
 // Admin Pages
 import Dashboard from './pages/Dashboard';
@@ -26,9 +30,24 @@ import TransactionsList from './pages/Transaction/TransactionList';
 import TransactionDetail from './pages/Transaction/TransactionDetail';
 import UsersList from './pages/Users/UsersList';
 import UserDetail from './pages/Users/UserDetail';
+import ExamsList from './pages/Exams/ExamsList';
+import ExamDetail from './pages/Exams/ExamDetail';
+import AuditLogs from './pages/Audit/AuditLogs';
+
+// Center & Accountant Pages
+import CenterDashboard from './pages/Center/CenterDashboard';
+import AccountantDashboard from './pages/Accountant/AccountantDashboard';
 
 // Student Pages
 import StudentDashboard from './pages/Students/StudentDashboard';
+
+const centerMenuItems = [
+  { path: '/center/dashboard', name: 'Dashboard', icon: Home },
+];
+
+const accountantMenuItems = [
+  { path: '/accountant/dashboard', name: 'Accounts Overview', icon: DollarSign },
+];
 
 function App() {
   return (
@@ -61,14 +80,17 @@ function App() {
         <Routes>
           {/* Public Routes - Redirect to login if not authenticated */}
           <Route path="/admin-login" element={<AdminLogin />} />
+          <Route path="/center-login" element={<CenterLogin />} />
+          <Route path="/accountant-login" element={<AccountantLogin />} />
           <Route path="/student-login" element={<StudentLogin />} />
+          <Route path="/student-register" element={<StudentRegister />} />
           
           {/* Admin Protected Routes */}
           <Route 
             path="/" 
             element={
-              <ProtectedRoute allowedUserTypes={['admin']}>
-                <Layout />
+              <ProtectedRoute allowedUserTypes={['admin']} allowedRoles={['ADMIN']}>
+                <Layout headerVariant="admin" />
               </ProtectedRoute>
             }
           >
@@ -86,7 +108,48 @@ function App() {
             <Route path="transactions" element={<TransactionsList />} />
             <Route path="users/:id" element={<UserDetail />} />
             <Route path="users" element={<UsersList />} />
+            <Route path="exams/:id" element={<ExamDetail />} />
+            <Route path="exams" element={<ExamsList />} />
+            <Route path="audit-logs" element={<AuditLogs />} />
             <Route path="*" element={<Navigate to="/dashboard" replace />} />
+          </Route>
+
+          {/* Center Protected Routes */}
+          <Route
+            path="/center"
+            element={
+              <ProtectedRoute allowedUserTypes={['admin']} allowedRoles={['CENTER_ADMIN', 'STAFF']}>
+                <Layout
+                  menuItems={centerMenuItems}
+                  sidebarTitle="Center Portal"
+                  showSettings={false}
+                  headerVariant="center"
+                />
+              </ProtectedRoute>
+            }
+          >
+            <Route index element={<Navigate to="dashboard" replace />} />
+            <Route path="dashboard" element={<CenterDashboard />} />
+            <Route path="*" element={<Navigate to="dashboard" replace />} />
+          </Route>
+
+          {/* Accountant Protected Routes */}
+          <Route
+            path="/accountant"
+            element={
+              <ProtectedRoute allowedUserTypes={['admin']} allowedRoles={['ACCOUNTANT']}>
+                <Layout
+                  menuItems={accountantMenuItems}
+                  sidebarTitle="Accountant Portal"
+                  showSettings={false}
+                  headerVariant="accountant"
+                />
+              </ProtectedRoute>
+            }
+          >
+            <Route index element={<Navigate to="dashboard" replace />} />
+            <Route path="dashboard" element={<AccountantDashboard />} />
+            <Route path="*" element={<Navigate to="dashboard" replace />} />
           </Route>
 
           {/* Student Protected Routes */}
@@ -100,7 +163,7 @@ function App() {
           />
           
           {/* Default redirect - send unauthenticated users to admin login */}
-          <Route path="*" element={<Navigate to="/admin-login" replace />} />
+          {/* <Route path="*" element={<Navigate to="/admin-login" replace />} /> */}
         </Routes>
       </Router>
     </AuthProvider>

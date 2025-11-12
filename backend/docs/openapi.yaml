@@ -1,0 +1,80 @@
+openapi: 3.0.3
+info:
+  title: Edu-Portal Examination & Hostel API
+  version: 1.0.0
+  description: >
+    Draft OpenAPI specification outlining core endpoints for the Edu-Portal system.
+    Extend this document as features evolve.
+servers:
+  - url: http://localhost:3000/api
+paths:
+  /health:
+    get:
+      summary: Health check
+      responses:
+        '200':
+          description: Returns the health status of the server.
+  /auth/admin/login:
+    post:
+      summary: Admin login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                password:
+                  type: string
+              required: [email, password]
+      responses:
+        '200':
+          description: Successful login
+  /students/register:
+    post:
+      summary: Public student registration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StudentRegistration'
+      responses:
+        '201':
+          description: Student registered
+components:
+  schemas:
+    StudentRegistration:
+      type: object
+      properties:
+        studentName:
+          type: string
+        dob:
+          type: string
+          format: date
+        mobileNumber:
+          type: string
+        aadharNumber:
+          type: string
+        center:
+          type: string
+          description: Center identifier
+        addresses:
+          type: array
+          items:
+            type: object
+            properties:
+              addressType:
+                type: string
+              addressLine:
+                type: string
+      required:
+        - studentName
+        - dob
+        - mobileNumber
+        - aadharNumber
+        - center
+
+

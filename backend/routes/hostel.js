@@ -9,31 +9,34 @@ import {
   getHostelsByType,
   getHostelDetails
 } from '../controllers/hostel.js';
+import { authMiddleware, authorizeRoles } from '../middleware/auth.js';
 
 const router = express.Router();
 
+router.use(authMiddleware);
+
 // GET all hostels
-router.get('/', getAllHostels);
+router.get('/', authorizeRoles('ADMIN', 'CENTER_ADMIN', 'STAFF'), getAllHostels);
 
 // GET hostel details with all related data (must come before /:id)
-router.get('/:id/details', getHostelDetails);
+router.get('/:id/details', authorizeRoles('ADMIN', 'CENTER_ADMIN', 'STAFF'), getHostelDetails);
 
 // GET hostel by ID
-router.get('/:id', getHostelById);
+router.get('/:id', authorizeRoles('ADMIN', 'CENTER_ADMIN', 'STAFF'), getHostelById);
 
 // GET hostels by center
-router.get('/center/:centerId', getHostelsByCenter);
+router.get('/center/:centerId', authorizeRoles('ADMIN', 'CENTER_ADMIN', 'STAFF'), getHostelsByCenter);
 
 // GET hostels by type
-router.get('/type/:type', getHostelsByType);
+router.get('/type/:type', authorizeRoles('ADMIN', 'CENTER_ADMIN', 'STAFF'), getHostelsByType);
 
 // CREATE new hostel
-router.post('/', createHostel);
+router.post('/', authorizeRoles('ADMIN', 'CENTER_ADMIN', 'STAFF'), createHostel);
 
 // UPDATE hostel
-router.put('/:id', updateHostel);
+router.put('/:id', authorizeRoles('ADMIN', 'CENTER_ADMIN', 'STAFF'), updateHostel);
 
 // DELETE hostel
-router.delete('/:id', deleteHostel);
+router.delete('/:id', authorizeRoles('ADMIN', 'CENTER_ADMIN', 'STAFF'), deleteHostel);
 
 export default router;

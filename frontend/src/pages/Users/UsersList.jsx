@@ -21,6 +21,15 @@ const UsersList = () => {
   const [filterRole, setFilterRole] = useState('all');
   const [filterCenter, setFilterCenter] = useState('all');
 
+  const ROLE_OPTIONS = [
+    { value: 'all', label: 'All Roles' },
+    { value: 'ADMIN', label: 'Admin' },
+    { value: 'CENTER_ADMIN', label: 'Center Admin' },
+    { value: 'ACCOUNTANT', label: 'Accountant' },
+    { value: 'STAFF', label: 'Staff' },
+    { value: 'DONOR', label: 'Donor' }
+  ];
+
   useEffect(() => {
     fetchData();
   }, []);
@@ -30,12 +39,11 @@ const UsersList = () => {
       setLoading(true);
       const [usersData, centersData] = await Promise.all([
         userAPI.getAll(),
-        centerAPI.getAll(),
+        centerAPI.getAll()
       ]);
-      console.log(usersData)
-      console.log(centersData)
-      setUsers(usersData?.data?.users);
-      setCenters(centersData?.data?.centers);
+
+      setUsers(usersData?.data?.users || []);
+      setCenters(centersData?.data?.centers || []);
     } catch (error) {
       toast.error('Failed to fetch users');
       console.error(error);
@@ -93,6 +101,11 @@ const UsersList = () => {
     return matchesSearch && matchesRole && matchesCenter;
   });
 
+  const roleCounts = users.reduce((acc, user) => {
+    acc[user.role] = (acc[user.role] || 0) + 1;
+    return acc;
+  }, {});
+
   if (loading) {
     return <LoadingSpinner fullScreen />;
   }
@@ -118,29 +131,19 @@ const UsersList = () => {
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-5 gap-6">
         <div className="card">
           <p className="text-sm text-gray-600 mb-1">Total Users</p>
           <p className="text-2xl font-bold text-gray-900">{users.length}</p>
         </div>
-        <div className="card">
-          <p className="text-sm text-gray-600 mb-1">Admins</p>
-          <p className="text-2xl font-bold text-purple-600">
-            {users.filter((u) => u.role === 'Admin').length}
-          </p>
-        </div>
-        <div className="card">
-          <p className="text-sm text-gray-600 mb-1">Managers</p>
-          <p className="text-2xl font-bold text-blue-600">
-            {users.filter((u) => u.role === 'Manager').length}
-          </p>
-        </div>
-        <div className="card">
-          <p className="text-sm text-gray-600 mb-1">Staff</p>
-          <p className="text-2xl font-bold text-green-600">
-            {users.filter((u) => u.role === 'Staff').length}
-          </p>
-        </div>
+        {ROLE_OPTIONS.filter((role) => role.value !== 'all').map((role) => (
+          <div key={role.value} className="card">
+            <p className="text-sm text-gray-600 mb-1">{role.label}</p>
+            <p className="text-2xl font-bold text-indigo-600">
+              {roleCounts[role.value] || 0}
+            </p>
+          </div>
+        ))}
       </div>
 
       {/* Search & Filter */}
@@ -160,10 +163,11 @@ const UsersList = () => {
             onChange={(e) => setFilterRole(e.target.value)}
             className="input"
           >
-            <option value="all">All Roles</option>
-            <option value="Admin">Admin</option>
-            <option value="Manager">Manager</option>
-            <option value="Staff">Staff</option>
+            {ROLE_OPTIONS.map((role) => (
+              <option key={role.value} value={role.value}>
+                {role.label}
+              </option>
+            ))}
           </select>
           <select
             value={filterCenter}
