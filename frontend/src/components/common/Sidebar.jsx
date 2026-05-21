@@ -1,96 +1,135 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
 import {
-  Home,
+  LayoutDashboard,
   Building2,
   Hotel,
   UtensilsCrossed,
   Users,
-  DollarSign,
   User,
   Menu,
-  X,
+  ChevronLeft,
   Settings,
   ClipboardList,
-  Shield
+  Shield,
+  Wallet,
+  ReceiptText,
+  GraduationCap,
+  Book,
+  Award,
+  CreditCard,
+  Utensils,
+  History
 } from 'lucide-react';
 
 const defaultMenuItems = [
-  { path: '/dashboard', name: 'Dashboard', icon: Home },
+  { path: '/dashboard', name: 'Dashboard', icon: LayoutDashboard },
   { path: '/centers', name: 'Centers', icon: Building2 },
-  { path: '/hostels', name: 'Hostels', icon: Hotel },
-  { path: '/mess', name: 'Mess', icon: UtensilsCrossed },
   { path: '/students', name: 'Students', icon: Users },
-  { path: '/transactions', name: 'Transactions', icon: DollarSign },
-  { path: '/users', name: 'Users', icon: User },
-  { path: '/exams', name: 'Exams', icon: ClipboardList },
-  { path: '/audit-logs', name: 'Audit Logs', icon: Shield },
+  { divider: true, label: 'Facilities' },
+  { path: '/hostels', name: 'Hostel Rooms', icon: Hotel },
+  { path: '/mess', name: 'Mess', icon: Utensils },
+  { path: '/library', name: 'Library', icon: Book },
+  { divider: true, label: 'Accounts' },
+  { path: '/fees', name: 'Fee Management', icon: CreditCard },
+  { path: '/finance', name: 'Finance', icon: Wallet },
+  { path: '/expenses', name: 'Expenses', icon: ReceiptText },
+  { divider: true, label: 'Administration' },
+  { path: '/history', name: 'Student History', icon: History },
+  { path: '/scholarships', name: 'Scholarship', icon: Award },
 ];
 
 const Sidebar = ({
   isOpen,
   setIsOpen,
   menuItems = defaultMenuItems,
-  title = 'HMS',
+  title = 'Raisina ERP',
   showSettings = true
 }) => {
-
   return (
-    <div
-      className={`${
-        isOpen ? 'w-64' : 'w-20'
-      } bg-white border-r border-gray-200 transition-all duration-300 flex flex-col`}
+    <aside
+      style={{ background: '#1c2b4a' }}
+      className={`${isOpen ? 'w-60' : 'w-16'} flex-shrink-0 flex flex-col h-full transition-all duration-300 z-30`}
     >
-      {/* Header */}
-      <div className="p-4 border-b border-gray-200">
-        <div className="flex items-center justify-between">
-          {isOpen && (
-            <h1 className="text-xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">
-              {title}
-            </h1>
-          )}
+      {/* Logo Area */}
+      <div className="h-14 flex items-center justify-between px-4 border-b border-white/10">
+        {isOpen && (
+          <div className="flex items-center gap-2.5 overflow-hidden">
+            <div className="w-8 h-8 bg-[#1a6fdf] rounded-lg flex items-center justify-center flex-shrink-0">
+              <GraduationCap className="w-5 h-5 text-white" />
+            </div>
+            <span className="text-white font-bold text-base truncate">{title}</span>
+          </div>
+        )}
+        {!isOpen && (
+          <div className="w-8 h-8 bg-[#1a6fdf] rounded-lg flex items-center justify-center mx-auto">
+            <GraduationCap className="w-5 h-5 text-white" />
+          </div>
+        )}
+        {isOpen && (
           <button
-            onClick={() => setIsOpen(!isOpen)}
-            className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+            onClick={() => setIsOpen(false)}
+            className="p-1.5 rounded-md text-white/40 hover:text-white hover:bg-white/10 transition-all"
           >
-            {isOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            <ChevronLeft className="w-4 h-4" />
           </button>
-        </div>
+        )}
       </div>
 
+      {/* Collapse toggle when closed */}
+      {!isOpen && (
+        <button
+          onClick={() => setIsOpen(true)}
+          className="mt-3 mx-auto p-2 rounded-md text-white/40 hover:text-white hover:bg-white/10 transition-all"
+        >
+          <Menu className="w-5 h-5" />
+        </button>
+      )}
+
       {/* Navigation */}
-      <nav className="flex-1 p-4 space-y-2">
-        {menuItems.map((item) => {
+      <nav className="flex-1 px-2 py-3 overflow-y-auto overflow-x-hidden space-y-0.5">
+        {menuItems.map((item, idx) => {
+          if (item.divider) {
+            return isOpen ? (
+              <div key={idx} className="px-3 pt-5 pb-1">
+                <p className="text-[10px] font-semibold uppercase tracking-widest text-white/30">
+                  {item.label}
+                </p>
+              </div>
+            ) : <div key={idx} className="my-2 border-t border-white/10" />;
+          }
+
           const Icon = item.icon;
           return (
             <NavLink
               key={item.path}
               to={item.path}
+              title={!isOpen ? item.name : undefined}
               className={({ isActive }) =>
-                `flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors ${
+                `flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium transition-all duration-150 ${
                   isActive
-                    ? 'bg-indigo-50 text-indigo-600'
-                    : 'text-gray-700 hover:bg-gray-100'
+                    ? 'bg-[#1a6fdf] text-white'
+                    : 'text-[#a8b8d8] hover:bg-white/10 hover:text-white'
                 }`
               }
             >
               <Icon className="w-5 h-5 flex-shrink-0" />
-              {isOpen && <span className="font-medium">{item.name}</span>}
+              {isOpen && <span className="truncate">{item.name}</span>}
             </NavLink>
           );
         })}
       </nav>
 
-      {/* Footer */}
+      {/* Settings Footer */}
       {showSettings && (
-        <div className="p-4 border-t border-gray-200">
-          <button className="w-full flex items-center space-x-3 px-4 py-3 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
+        <div className="border-t border-white/10 p-2">
+          <button className="flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium text-[#a8b8d8] hover:bg-white/10 hover:text-white transition-all w-full">
             <Settings className="w-5 h-5 flex-shrink-0" />
-            {isOpen && <span className="font-medium">Settings</span>}
+            {isOpen && <span>Settings</span>}
           </button>
         </div>
       )}
-    </div>
+    </aside>
   );
 };
 

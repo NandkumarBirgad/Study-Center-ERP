@@ -1,28 +1,29 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Bell, BarChart3, LogOut } from 'lucide-react';
+import { Bell, Search, LogOut, ChevronDown, HelpCircle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.jsx';
-import SearchBar from './SearchBar';
 import { searchAPI } from '../../api';
 import toast from 'react-hot-toast';
 
-const portalTitles = {
-  admin: 'Admin Portal',
-  center: 'Center Portal',
-  accountant: 'Accountant Portal'
+const portalLabels = {
+  admin: { title: 'Admin', color: 'bg-[#1a6fdf]' },
+  center: { title: 'Center Admin', color: 'bg-emerald-600' },
+  accountant: { title: 'Accountant', color: 'bg-violet-600' }
 };
 
-const Header = ({ variant = 'admin' }) => {
+const Header = ({ variant = 'admin', onToggleSidebar }) => {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
   const [searchQuery, setSearchQuery] = useState('');
   const [searchLoading, setSearchLoading] = useState(false);
   const [searchResults, setSearchResults] = useState(null);
   const [showResults, setShowResults] = useState(false);
+  const [showUserMenu, setShowUserMenu] = useState(false);
   const searchRef = useRef(null);
+  const userRef = useRef(null);
 
   const isAdmin = user?.role === 'ADMIN';
-  const portalTitle = portalTitles[variant] || portalTitles.admin;
+  const portal = portalLabels[variant] || portalLabels.admin;
 
   const handleLogout = () => {
     logout();
@@ -30,221 +31,157 @@ const Header = ({ variant = 'admin' }) => {
   };
 
   const getInitials = (email) => {
-    if (!email) return 'A';
+    if (!email) return 'U';
     return email.charAt(0).toUpperCase();
   };
 
   const handleSearch = async (query) => {
     const trimmed = query.trim();
-    if (trimmed.length < 2) {
-      toast.error('Enter at least 2 characters to search');
-      return;
-    }
+    if (trimmed.length < 2) return;
     try {
       setSearchLoading(true);
       setShowResults(true);
       const { data } = await searchAPI.global(trimmed);
       setSearchResults(data?.data?.results || {});
     } catch (error) {
-      toast.error(error.response?.data?.error || 'Search failed');
+      toast.error('Search failed');
     } finally {
       setSearchLoading(false);
     }
   };
 
   const handleSelectResult = (path) => {
-    if (path) {
-      navigate(path);
-    }
+    if (path) navigate(path);
     setShowResults(false);
     setSearchResults(null);
     setSearchQuery('');
   };
 
   useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (searchRef.current && !searchRef.current.contains(event.target)) {
-        setShowResults(false);
-      }
+    const handleClick = (e) => {
+      if (searchRef.current && !searchRef.current.contains(e.target)) setShowResults(false);
+      if (userRef.current && !userRef.current.contains(e.target)) setShowUserMenu(false);
     };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-    };
+    document.addEventListener('mousedown', handleClick);
+    return () => document.removeEventListener('mousedown', handleClick);
   }, []);
 
   const resultSections = useMemo(() => {
     if (!searchResults) return [];
     return [
-      {
-        title: 'Students',
-        key: 'students',
-        emptyMessage: 'No students found',
-        render: (student) => ({
-          id: student._id,
-          title: student.studentName,
-          subtitle: student.rscNumber,
-          extra: student.center?.centerName,
-          path: `/students/${student._id}`
-        })
-      },
-      {
-        title: 'Centers',
-        key: 'centers',
-        emptyMessage: 'No centers found',
-        render: (center) => ({
-          id: center._id,
-          title: center.centerName,
-          subtitle: `${center.city || ''} ${center.state || ''}`.trim(),
-          path: `/centers/${center._id}`
-        })
-      },
-      {
-        title: 'Hostels',
-        key: 'hostels',
-        emptyMessage: 'No hostels found',
-        render: (hostel) => ({
-          id: hostel._id,
-          title: hostel.name,
-          subtitle: hostel.type,
-          extra: hostel.center?.centerName,
-          path: `/hostels/${hostel._id}`
-        })
-      },
-      {
-        title: 'Mess Facilities',
-        key: 'messes',
-        emptyMessage: 'No mess facilities found',
-        render: (mess) => ({
-          id: mess._id,
-          title: mess.messName,
-          subtitle: mess.status,
-          extra: mess.center?.centerName,
-          path: `/mess/${mess._id}`
-        })
-      },
-      {
-        title: 'Transactions',
-        key: 'transactions',
-        emptyMessage: 'No transactions found',
-        render: (txn) => ({
-          id: txn._id,
-          title: txn.details,
-          subtitle: `${txn.category} • ₹${txn.amount}`,
-          extra: txn.center?.centerName,
-          path: `/transactions/${txn._id}`
-        })
-      },
-      {
-        title: 'Users',
-        key: 'users',
-        emptyMessage: 'No users found',
-        render: (usr) => ({
-          id: usr._id,
-          title: `${usr.firstName} ${usr.lastName}`,
-          subtitle: usr.email,
-          extra: usr.role,
-          path: `/users/${usr._id}`
-        })
-      }
+      { title: 'Students', key: 'students', render: (s) => ({ id: s._id, title: s.studentName, subtitle: s.rscNumber, path: `/students/${s._id}` }) },
+      { title: 'Centers', key: 'centers', render: (c) => ({ id: c._id, title: c.centerName, subtitle: `${c.city || ''} ${c.state || ''}`.trim(), path: `/centers/${c._id}` }) },
+      { title: 'Transactions', key: 'transactions', render: (t) => ({ id: t._id, title: t.details, subtitle: `₹${t.amount} • ${t.category}`, path: `/transactions/${t._id}` }) },
     ];
   }, [searchResults]);
 
+  const hasResults = resultSections.some(s => (searchResults?.[s.key] || []).length > 0);
+
   return (
-    <header className="bg-white border-b border-gray-200 px-6 py-4">
-      <div className="flex items-center justify-between">
-        <div className="relative flex-1" ref={searchRef}>
+    <header className="h-14 flex items-center justify-between px-5 bg-white border-b border-gray-200 z-20 flex-shrink-0">
+      {/* Left: Search */}
+      <div className="flex items-center gap-4 flex-1">
+        <div className="relative w-80 max-w-sm" ref={searchRef}>
           {isAdmin ? (
             <>
-              <SearchBar
-                placeholder="Search students, centers, transactions..."
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
+              <input
+                type="text"
+                className="search-input"
+                placeholder="Search students, centers, transactions…"
                 value={searchQuery}
-                onChange={(value) => {
-                  setSearchQuery(value);
-                  if (!value) {
-                    setShowResults(false);
-                    setSearchResults(null);
-                  }
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  if (!e.target.value) { setShowResults(false); setSearchResults(null); }
                 }}
-                onSearch={handleSearch}
-                loading={searchLoading}
+                onKeyDown={(e) => e.key === 'Enter' && handleSearch(searchQuery)}
               />
-
-              {showResults && searchResults && (
-                <div className="absolute mt-2 w-[28rem] bg-white border border-gray-200 rounded-xl shadow-xl z-50">
-                  {resultSections.map((section) => {
-                    const items = searchResults[section.key] || [];
-                    if (items.length === 0) return null;
-                    return (
-                      <div key={section.key} className="px-4 py-3 border-b last:border-b-0">
-                        <p className="text-xs font-semibold text-gray-500 uppercase mb-2">{section.title}</p>
-                        <div className="space-y-2">
+              {/* Search Results Dropdown */}
+              {showResults && (
+                <div className="absolute top-full left-0 mt-1 w-96 bg-white rounded-lg border border-gray-200 shadow-xl z-50 overflow-hidden">
+                  {searchLoading ? (
+                    <div className="px-4 py-6 text-center text-sm text-gray-500">Searching…</div>
+                  ) : hasResults ? (
+                    resultSections.map((section) => {
+                      const items = searchResults[section.key] || [];
+                      if (!items.length) return null;
+                      return (
+                        <div key={section.key}>
+                          <div className="px-4 py-2 bg-gray-50 border-b border-gray-100">
+                            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">{section.title}</p>
+                          </div>
                           {items.map((item) => {
                             const info = section.render(item);
                             return (
                               <button
                                 key={info.id}
-                                className="w-full text-left text-sm text-gray-700 hover:bg-gray-100 rounded-lg px-3 py-2 transition-colors"
+                                className="w-full text-left px-4 py-3 hover:bg-blue-50 transition-colors border-b border-gray-50 last:border-0"
                                 onClick={() => handleSelectResult(info.path)}
                               >
-                                <div className="flex items-center justify-between">
-                                  <span className="font-medium text-gray-900">{info.title}</span>
-                                  {info.extra && <span className="text-xs text-gray-500">{info.extra}</span>}
-                                </div>
-                                {info.subtitle && <p className="text-xs text-gray-500 mt-1">{info.subtitle}</p>}
+                                <p className="text-sm font-medium text-gray-900">{info.title}</p>
+                                {info.subtitle && <p className="text-xs text-gray-500 mt-0.5">{info.subtitle}</p>}
                               </button>
                             );
                           })}
                         </div>
-                      </div>
-                    );
-                  })}
-                  {!resultSections.some((section) => (searchResults?.[section.key] || []).length) && (
-                    <div className="px-4 py-6 text-center text-sm text-gray-500">
-                      No results for "{searchQuery}"
-                    </div>
+                      );
+                    })
+                  ) : (
+                    <div className="px-4 py-6 text-center text-sm text-gray-500">No results for "{searchQuery}"</div>
                   )}
                 </div>
               )}
             </>
           ) : (
-            <div className="px-4 py-2 bg-gray-100 rounded-lg">
-              <p className="text-sm font-semibold text-gray-700">{portalTitle}</p>
-              <p className="text-xs text-gray-500">
-                You are viewing data scoped to your assigned permissions.
-              </p>
-            </div>
+            <span className="text-sm font-medium text-gray-600">{portal.title} Portal</span>
           )}
         </div>
+      </div>
 
-        <div className="flex items-center space-x-4">
-          <button className="p-2 hover:bg-gray-100 rounded-lg transition-colors relative">
-            <Bell className="w-5 h-5 text-gray-600" />
-            <span className="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full"></span>
-          </button>
-          
-          <button className="p-2 hover:bg-gray-100 rounded-lg transition-colors">
-            <BarChart3 className="w-5 h-5 text-gray-600" />
-          </button>
-          
-          <div className="flex items-center space-x-3 pl-4 border-l border-gray-200">
-            <div className="text-right">
-              <p className="text-sm font-medium text-gray-900">
-                {user?.role || 'Admin'}
-              </p>
-              <p className="text-xs text-gray-500">{user?.email || 'admin@hms.com'}</p>
-            </div>
-            <div className="w-10 h-10 bg-gradient-to-br from-indigo-600 to-purple-600 rounded-full flex items-center justify-center text-white font-semibold">
+      {/* Right: Actions */}
+      <div className="flex items-center gap-1">
+        <button className="p-2 rounded-md text-gray-500 hover:bg-gray-100 hover:text-gray-800 transition-colors relative">
+          <Bell className="w-5 h-5" />
+          <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 bg-red-500 rounded-full"></span>
+        </button>
+
+        <button className="p-2 rounded-md text-gray-500 hover:bg-gray-100 hover:text-gray-800 transition-colors">
+          <HelpCircle className="w-5 h-5" />
+        </button>
+
+        <div className="w-px h-6 bg-gray-200 mx-2" />
+
+        {/* User Menu */}
+        <div className="relative" ref={userRef}>
+          <button
+            onClick={() => setShowUserMenu(!showUserMenu)}
+            className="flex items-center gap-2.5 px-2 py-1.5 rounded-md hover:bg-gray-100 transition-colors"
+          >
+            <div className={`w-8 h-8 ${portal.color} rounded-full flex items-center justify-center text-white text-sm font-bold flex-shrink-0`}>
               {getInitials(user?.email)}
             </div>
-            <button
-              onClick={handleLogout}
-              className="p-2 hover:bg-red-50 rounded-lg transition-colors text-red-600"
-              title="Logout"
-            >
-              <LogOut className="w-5 h-5" />
-            </button>
-          </div>
+            <div className="hidden sm:block text-left">
+              <p className="text-sm font-semibold text-gray-800 leading-none">{user?.role || 'Admin'}</p>
+              <p className="text-xs text-gray-500 mt-0.5 max-w-[160px] truncate">{user?.email}</p>
+            </div>
+            <ChevronDown className="w-4 h-4 text-gray-400 hidden sm:block" />
+          </button>
+
+          {showUserMenu && (
+            <div className="absolute right-0 top-full mt-1 w-52 bg-white rounded-lg border border-gray-200 shadow-xl z-50 overflow-hidden">
+              <div className="px-4 py-3 border-b border-gray-100 bg-gray-50">
+                <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">{user?.role}</p>
+                <p className="text-sm text-gray-800 mt-0.5 truncate">{user?.email}</p>
+              </div>
+              <button
+                onClick={handleLogout}
+                className="w-full flex items-center gap-3 px-4 py-3 text-sm text-red-600 hover:bg-red-50 transition-colors"
+              >
+                <LogOut className="w-4 h-4" />
+                Sign Out
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </header>

@@ -1,0 +1,227 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+// ====================================================================
+// GLOBAL STUDENT MASTER
+// ====================================================================
+
+model Student {
+  id            String   @id @default(auto()) @map("_id") @db.ObjectId
+  studentId     String   @unique // e.g., STU2026001
+  fullName      String
+  fatherName    String
+  motherName    String
+  mobile        String
+  parentMobile  String?
+  email         String   @unique
+  gender        String
+  dob           DateTime
+  address       String
+  course        String
+  batch         String
+  admissionDate DateTime @default(now())
+  photo         String?
+  status        String   @default("ACTIVE") // ACTIVE, INACTIVE, GRADUATED
+
+  // Relationships
+  hostelAllocations HostelAllocation[]
+  messSubscriptions MessSubscription[]
+  messAttendances   MessAttendance[]
+  bookIssues        BookIssue[]
+  finePayments      FinePayment[]
+
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+// ====================================================================
+// HOSTEL MODULE
+// ====================================================================
+
+model HostelBuilding {
+  id           String   @id @default(auto()) @map("_id") @db.ObjectId
+  buildingId   String   @unique
+  buildingName String
+  totalFloors  Int
+  genderType   String   // BOYS, GIRLS, CO-ED
+  status       String   @default("ACTIVE")
+
+  rooms        HostelRoom[]
+
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model HostelRoom {
+  id           String   @id @default(auto()) @map("_id") @db.ObjectId
+  roomId       String   @unique
+  roomNumber   String
+  floor        Int
+  roomType     String   // AC, NON-AC
+  capacity     Int
+  occupiedBeds Int      @default(0)
+  fees         Float
+  status       String   @default("AVAILABLE") // AVAILABLE, FULL, MAINTENANCE
+
+  // Relations
+  buildingId   String   @db.ObjectId
+  building     HostelBuilding @relation(fields: [buildingId], references: [id])
+  allocations  HostelAllocation[]
+
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model HostelAllocation {
+  id              String   @id @default(auto()) @map("_id") @db.ObjectId
+  allocationId    String   @unique
+  bedNumber       Int
+  joinDate        DateTime
+  leaveDate       DateTime?
+  securityDeposit Float    @default(0)
+  paymentStatus   String   @default("PENDING") // PAID, PENDING
+  status          String   @default("ACTIVE") // ACTIVE, VACATED
+
+  // Relations
+  studentId       String   @db.ObjectId
+  student         Student  @relation(fields: [studentId], references: [id])
+  roomId          String   @db.ObjectId
+  room            HostelRoom @relation(fields: [roomId], references: [id])
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+// ====================================================================
+// MESS MODULE
+// ====================================================================
+
+model MessPlan {
+  id           String   @id @default(auto()) @map("_id") @db.ObjectId
+  planId       String   @unique
+  planName     String
+  mealType     String   // VEG, NON-VEG
+  monthlyFees  Float
+  description  String?
+
+  subscriptions MessSubscription[]
+
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model MessSubscription {
+  id             String   @id @default(auto()) @map("_id") @db.ObjectId
+  subscriptionId String   @unique
+  startDate      DateTime
+  endDate        DateTime
+  paymentStatus  String   @default("PENDING") // PAID, PENDING
+  status         String   @default("ACTIVE")  // ACTIVE, EXPIRED
+
+  // Relations
+  studentId      String   @db.ObjectId
+  student        Student  @relation(fields: [studentId], references: [id])
+  planId         String   @db.ObjectId
+  plan           MessPlan @relation(fields: [planId], references: [id])
+
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model MessAttendance {
+  id           String   @id @default(auto()) @map("_id") @db.ObjectId
+  attendanceId String   @unique
+  mealType     String   // BREAKFAST, LUNCH, DINNER
+  date         DateTime @default(now())
+  scanTime     DateTime @default(now())
+  status       String   @default("PRESENT") // PRESENT
+
+  // Relations
+  studentId    String   @db.ObjectId
+  student      Student  @relation(fields: [studentId], references: [id])
+
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+// ====================================================================
+// LIBRARY MODULE
+// ====================================================================
+
+model BookCategory {
+  id           String   @id @default(auto()) @map("_id") @db.ObjectId
+  categoryId   String   @unique
+  categoryName String
+  description  String?
+
+  books        BookMaster[]
+
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model BookMaster {
+  id                String   @id @default(auto()) @map("_id") @db.ObjectId
+  bookId            String   @unique
+  bookTitle         String
+  author            String
+  isbn              String   @unique
+  publisher         String
+  quantity          Int      @default(1)
+  availableQuantity Int      @default(1)
+  rackNumber        String
+  barcode           String?  @unique
+  purchaseDate      DateTime
+  status            String   @default("AVAILABLE")
+
+  // Relations
+  categoryId        String   @db.ObjectId
+  category          BookCategory @relation(fields: [categoryId], references: [id])
+  issues            BookIssue[]
+
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+}
+
+model BookIssue {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  issueId     String   @unique
+  issueDate   DateTime @default(now())
+  dueDate     DateTime
+  returnDate  DateTime?
+  fineAmount  Float    @default(0)
+  issueStatus String   @default("ISSUED") // ISSUED, RETURNED, OVERDUE, LOST
+
+  // Relations
+  studentId   String   @db.ObjectId
+  student     Student  @relation(fields: [studentId], references: [id])
+  bookId      String   @db.ObjectId
+  book        BookMaster @relation(fields: [bookId], references: [id])
+  finePayments FinePayment[]
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model FinePayment {
+  id            String   @id @default(auto()) @map("_id") @db.ObjectId
+  finePaymentId String   @unique
+  amount        Float
+  paymentDate   DateTime @default(now())
+  paymentStatus String   @default("COMPLETED")
+
+  // Relations
+  studentId     String   @db.ObjectId
+  student       Student  @relation(fields: [studentId], references: [id])
+  issueId       String   @db.ObjectId
+  issue         BookIssue @relation(fields: [issueId], references: [id])
+
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}

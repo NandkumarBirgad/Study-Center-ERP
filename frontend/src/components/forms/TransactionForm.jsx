@@ -6,6 +6,7 @@ const TransactionForm = ({
   students,
   onSubmit,
   onCancel,
+  isFixedType = false,
 }) => {
   const [formData, setFormData] = useState({
     type: initialData?.type || "CREDIT",
@@ -111,6 +112,7 @@ const TransactionForm = ({
             value={formData.type}
             onChange={handleChange}
             className="input"
+            disabled={isFixedType}
           >
             <option value="CREDIT">Income</option>
             <option value="DEBIT">Expense</option>

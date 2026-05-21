@@ -18,13 +18,13 @@ const CenterCard = ({ center, onView, onEdit, onDelete }) => {
       </div>
 
       <h3 className="text-lg font-semibold text-gray-900 mb-2">
-        {center.centerName}
+        {center.name || center.centerName || 'Center'}
       </h3>
 
       <div className="space-y-2 mb-4">
         <div className="flex items-center text-sm text-gray-600">
           <MapPin className="w-4 h-4 mr-2" />
-          {center.city}, {center.state}
+          {center.city || center.location || ''}{center.state ? `, ${center.state}` : ''}
         </div>
         {center.phone && (
           <div className="flex items-center text-sm text-gray-600">

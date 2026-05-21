@@ -1,5 +1,5 @@
 export { centerAPI } from './center.js';
-export { hostelAPI } from './hostel.js';
+export { hostelAPI, hostelApi } from './hostel.js';
 export { messAPI } from './mess.js';
 export { studentAPI } from './student.js';
 export { transactionAPI } from './transaction.js';
@@ -10,6 +10,8 @@ export { examMarksAPI } from './examMarks.js';
 export { examRegistrationAPI } from './examRegistration.js';
 export { allocationAPI } from './allocation.js';
 export { meritListAPI } from './meritList.js';
-export { dashboardAPI } from './dashboard.js';
+export { dashboardAPI, dashboardApi } from './dashboard.js';
 export { auditAPI } from './audit.js';
 export { searchAPI } from './search.js';
+export { accessApi } from './access.js';
+export { centerAdminAPI } from './centerAdmin.js';

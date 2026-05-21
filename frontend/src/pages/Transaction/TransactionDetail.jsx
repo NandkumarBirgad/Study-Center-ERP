@@ -51,7 +51,7 @@ const TransactionDetail = () => {
     } catch (error) {
       toast.error('Failed to fetch transaction details');
       console.error(error);
-      navigate('/transactions');
+      navigate(-1);
     } finally {
       setLoading(false);
     }
@@ -118,7 +118,7 @@ const TransactionDetail = () => {
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-4">
           <button
-            onClick={() => navigate('/transactions')}
+            onClick={() => navigate(-1)}
             className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
           >
             <ArrowLeft className="w-5 h-5 text-gray-600" />

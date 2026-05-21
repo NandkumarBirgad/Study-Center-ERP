@@ -1,4 +1,4 @@
-import User from "../models/User.js";
+import Staff from "../models/Staff.js";
 import Student from "../models/Student.js";
 
 const DEFAULT_DENIED_STATUS = 403;
@@ -81,7 +81,7 @@ export const resolveCenterScope = async (
     return { hasFullAccess: false, centerIds: [centerId] };
   }
 
-  const user = await User.findById(id).select("center").lean();
+  const user = await Staff.findById(id).select("center").lean();
 
   if (!user?.center) {
     return {

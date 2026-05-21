@@ -11,7 +11,9 @@ import {
   FileText,
   DollarSign,
   TrendingUp,
-  TrendingDown
+  TrendingDown,
+  BookOpen,
+  Target
 } from 'lucide-react';
 import LoadingSpinner from '../../components/common/LoadSpinner';
 import Modal from '../../components/common/Modal';
@@ -84,7 +86,7 @@ const StudentDetail = () => {
     );
   }
 
-  const { student, statistics, data } = studentData;
+  const { student, statistics, data, hostel, mess } = studentData;
 
   // Calculate transaction summary
   const transactionSummary = data.transactions.reduce(
@@ -114,8 +116,13 @@ const StudentDetail = () => {
             <ArrowLeft className="w-5 h-5 text-gray-600" />
           </button>
           <div>
-            <h1 className="text-3xl font-bold text-gray-900">{student.studentName || 'N/A'}</h1>
+            <h1 className="text-3xl font-bold text-gray-900">{student.fullName || student.studentName || 'N/A'}</h1>
             <p className="text-gray-600 mt-1">Student Details & Overview</p>
+            {student.prn && (
+              <span className="inline-block mt-2 font-mono font-extrabold text-sm text-indigo-700 bg-indigo-100 px-3 py-1 rounded-lg border border-indigo-200">
+                🎓 {student.prn}
+              </span>
+            )}
           </div>
         </div>
         <button
@@ -128,7 +135,7 @@ const StudentDetail = () => {
       </div>
 
       {/* Statistics Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
         <div className="card">
           <div className="flex items-center justify-between">
             <div>
@@ -144,8 +151,20 @@ const StudentDetail = () => {
         <div className="card">
           <div className="flex items-center justify-between">
             <div>
+              <p className="text-sm text-gray-600 mb-1">Total Fee Paid</p>
+              <p className="text-2xl font-bold text-green-700">{formatCurrency(statistics.totalPaid || 0)}</p>
+            </div>
+            <div className="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
+              <DollarSign className="w-6 h-6 text-green-600" />
+            </div>
+          </div>
+        </div>
+
+        <div className="card">
+          <div className="flex items-center justify-between">
+            <div>
               <p className="text-sm text-gray-600 mb-1">RSC Number</p>
-              <p className="text-2xl font-bold text-gray-900">{student.rscNumber || 'N/A'}</p>
+              <p className="text-2xl font-bold text-gray-900">{student.applicationId || student.rscNumber || 'N/A'}</p>
             </div>
             <div className="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center">
               <User className="w-6 h-6 text-purple-600" />
@@ -158,13 +177,99 @@ const StudentDetail = () => {
             <div>
               <p className="text-sm text-gray-600 mb-1">Admission Date</p>
               <p className="text-lg font-bold text-gray-900">
-                {formatDate(student.admissionDate)}
+                {formatDate(student.createdAt || student.admissionDate)}
               </p>
             </div>
-            <div className="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
-              <Calendar className="w-6 h-6 text-green-600" />
+            <div className="w-12 h-12 bg-orange-100 rounded-lg flex items-center justify-center">
+              <Calendar className="w-6 h-6 text-orange-600" />
             </div>
           </div>
+        </div>
+      </div>
+
+      {/* Hostel & Mess Status */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {/* Hostel Info */}
+        <div className="card">
+          <h2 className="text-xl font-semibold text-gray-900 mb-4 flex items-center gap-2">
+            <Building2 className="w-5 h-5 text-indigo-600" />
+            Hostel Allocation
+          </h2>
+          {hostel ? (
+            <div className="space-y-3">
+              <div className="bg-indigo-50 rounded-xl p-4 border border-indigo-100">
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <p className="text-xs text-gray-500">Room Number</p>
+                    <p className="text-2xl font-extrabold text-indigo-700">{hostel.roomNumber}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-gray-500">Bed Number</p>
+                    <p className="text-2xl font-extrabold text-indigo-700">{hostel.bedNumber}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-gray-500">Room Type</p>
+                    <p className="font-semibold text-gray-800">{hostel.roomType}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-gray-500">Center</p>
+                    <p className="font-semibold text-gray-800">{hostel.center}</p>
+                  </div>
+                </div>
+              </div>
+              <p className="text-xs text-gray-400">{hostel.occupiedBeds}/{hostel.totalBeds} beds occupied</p>
+            </div>
+          ) : (
+            <div className="text-center py-6">
+              {student.facilities?.hostel ? (
+                <>
+                  <p className="text-yellow-600 font-medium">⏳ Hostel opted — Pending Allocation</p>
+                  <p className="text-xs text-gray-400 mt-1">Admin will assign a room soon</p>
+                </>
+              ) : (
+                <p className="text-gray-400">Hostel not opted</p>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Mess Info */}
+        <div className="card">
+          <h2 className="text-xl font-semibold text-gray-900 mb-4 flex items-center gap-2">
+            <DollarSign className="w-5 h-5 text-orange-500" />
+            Mess Usage (Last 7 Days)
+          </h2>
+          {student.facilities?.mess ? (
+            mess && mess.totalMeals > 0 ? (
+              <div className="space-y-3">
+                <div className="bg-orange-50 rounded-xl p-4 border border-orange-100">
+                  <p className="text-xs text-gray-500 mb-1">Total Meals Had</p>
+                  <p className="text-3xl font-extrabold text-orange-600">{mess.totalMeals}</p>
+                  <p className="text-xs text-gray-400">in last 7 days</p>
+                </div>
+                <div className="space-y-2">
+                  {mess.last7Days?.map((day, i) => (
+                    <div key={i} className="flex items-center justify-between py-1.5 border-b border-gray-100">
+                      <span className="text-sm text-gray-600">{new Date(day.date).toLocaleDateString()}</span>
+                      <div className="flex gap-1">
+                        {day.meals.map((m, j) => (
+                          <span key={j} className="text-xs px-2 py-0.5 bg-orange-100 text-orange-700 rounded-full">{m}</span>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <div className="text-center py-6">
+                <p className="text-gray-400">No mess scans in last 7 days</p>
+              </div>
+            )
+          ) : (
+            <div className="text-center py-6">
+              <p className="text-gray-400">Mess not opted</p>
+            </div>
+          )}
         </div>
       </div>
 
@@ -180,7 +285,7 @@ const StudentDetail = () => {
             <div>
               <p className="text-sm text-gray-600">Center</p>
               <p className="font-medium text-gray-900">
-                {student.center?.centerName || 'N/A'} - {student.center?.city || 'N/A'}, {student.center?.state || 'N/A'}
+                {student.centerId?.name || student.center?.centerName || 'N/A'}
               </p>
             </div>
           </div>
@@ -188,7 +293,7 @@ const StudentDetail = () => {
             <Phone className="w-5 h-5 text-gray-400" />
             <div>
               <p className="text-sm text-gray-600">Mobile Number</p>
-              <p className="font-medium text-gray-900">{student.mobileNumber || 'N/A'}</p>
+              <p className="font-medium text-gray-900">{student.mobile || student.mobileNumber || 'N/A'}</p>
             </div>
           </div>
           <div className="flex items-center gap-3">
@@ -198,39 +303,122 @@ const StudentDetail = () => {
               <p className="font-medium text-gray-900">{formatDate(student.dob)}</p>
             </div>
           </div>
-          {student.aadharNumber && (
+          {(student.aadhaar || student.aadharNumber) && (
             <div className="flex items-center gap-3">
               <User className="w-5 h-5 text-gray-400" />
               <div>
                 <p className="text-sm text-gray-600">Aadhar Number</p>
-                <p className="font-medium text-gray-900">{student.aadharNumber}</p>
+                <p className="font-medium text-gray-900">{student.aadhaar || student.aadharNumber}</p>
+              </div>
+            </div>
+          )}
+          {student.parentMobile && (
+            <div className="flex items-center gap-3">
+              <Phone className="w-5 h-5 text-gray-400" />
+              <div>
+                <p className="text-sm text-gray-600">Parent Mobile</p>
+                <p className="font-medium text-gray-900">{student.parentMobile}</p>
               </div>
             </div>
           )}
         </div>
       </div>
 
-      {/* Addresses Section */}
-      {student.addresses && student.addresses.length > 0 && (
+      {/* Academic & Goals Section */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div className="card">
           <h2 className="text-xl font-semibold text-gray-900 mb-4 flex items-center gap-2">
-            <MapPin className="w-5 h-5 text-blue-600" />
-            Addresses ({student.addresses.length})
+            <BookOpen className="w-5 h-5 text-indigo-600" />
+            Academic Details
           </h2>
-          <div className="space-y-3">
-            {student.addresses.map((address, index) => (
-              <div key={index} className="border border-gray-200 rounded-lg p-4">
-                <div className="flex items-center justify-between mb-2">
-                  <span className="px-2 py-1 bg-blue-100 text-blue-700 rounded text-xs font-medium">
-                    {address.addressType}
+          <div className="space-y-4">
+            <div>
+              <p className="text-sm text-gray-600">Education</p>
+              <p className="font-medium text-gray-900">{student.course || student.education || 'N/A'}</p>
+            </div>
+            <div>
+              <p className="text-sm text-gray-600">Percentage</p>
+              <p className="font-medium text-gray-900">{student.percentage || 'N/A'}</p>
+            </div>
+            <div>
+              <p className="text-sm text-gray-600">Qualified Exams</p>
+              <p className="font-medium text-gray-900">
+                {student.qualifyExams && student.qualifyExams.length > 0 
+                  ? student.qualifyExams.join(', ') 
+                  : 'None'}
+              </p>
+            </div>
+            <div>
+              <p className="text-sm text-gray-600">Scholarship Status</p>
+              <span className={`px-2 py-1 rounded text-xs font-medium ${
+                student.scholarshipStatus === 'Scholarship' ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-700'
+              }`}>
+                {student.scholarshipStatus || 'Regular'}
+              </span>
+            </div>
+            {student.rfidCardNo && (
+              <div>
+                <p className="text-sm text-gray-600">RFID Card Number</p>
+                <div className="flex items-center gap-2 mt-1">
+                  <span className="font-bold text-blue-700 bg-blue-100 px-3 py-1 rounded-md border border-blue-200">
+                    {student.rfidCardNo}
+                  </span>
+                  <span className="text-xs font-medium text-red-500 bg-red-50 px-2 py-1 rounded border border-red-100">
+                    Valid till: {formatDate(student.validityEnd)}
                   </span>
                 </div>
-                <p className="text-gray-900">{address.addressLine}</p>
               </div>
-            ))}
+            )}
           </div>
         </div>
-      )}
+
+        <div className="card">
+          <h2 className="text-xl font-semibold text-gray-900 mb-4 flex items-center gap-2">
+            <Target className="w-5 h-5 text-rose-600" />
+            Goals & Interests
+          </h2>
+          <div className="space-y-4">
+            <div>
+              <p className="text-sm text-gray-600">Targeted Post</p>
+              <p className="font-medium text-gray-900">{student.targetedPost || 'N/A'}</p>
+            </div>
+            <div>
+              <p className="text-sm text-gray-600">Aim of Life</p>
+              <p className="font-medium text-gray-900">{student.aimOfLife || 'N/A'}</p>
+            </div>
+            <div>
+              <p className="text-sm text-gray-600">Hobbies</p>
+              <p className="font-medium text-gray-900">{student.hobbies || 'N/A'}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Addresses Section */}
+      <div className="card">
+        <h2 className="text-xl font-semibold text-gray-900 mb-4 flex items-center gap-2">
+          <MapPin className="w-5 h-5 text-emerald-600" />
+          Addresses
+        </h2>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="border border-gray-200 rounded-lg p-4 bg-gray-50">
+            <div className="mb-2">
+              <span className="px-2 py-1 bg-emerald-100 text-emerald-700 rounded text-xs font-medium">
+                Home Address
+              </span>
+            </div>
+            <p className="text-gray-900">{student.address || 'N/A'}</p>
+          </div>
+          <div className="border border-gray-200 rounded-lg p-4 bg-gray-50">
+            <div className="mb-2">
+              <span className="px-2 py-1 bg-blue-100 text-blue-700 rounded text-xs font-medium">
+                Local Address
+              </span>
+            </div>
+            <p className="text-gray-900">{student.localAddress || 'N/A'}</p>
+          </div>
+        </div>
+      </div>
 
       {/* Transaction Summary */}
       {transactionSummary.credit.count > 0 || transactionSummary.debit.count > 0 ? (

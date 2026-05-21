@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Filter } from 'lucide-react';
+import { Plus, Search, Building2 } from 'lucide-react';
 import CenterCard from '../../components/cards/CentreCard';
 import Modal from '../../components/common/Modal';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
@@ -27,7 +27,7 @@ const CentersList = () => {
       setLoading(true);
       const data = await centerAPI.getAll();
       console.log(data)
-      setCenters(data?.data?.centers);
+      setCenters(data?.data?.data || []);
     } catch (error) {
       toast.error('Failed to fetch centers');
       console.error(error);
@@ -85,10 +85,10 @@ const CentersList = () => {
     setShowDeleteDialog(true);
   };
 
-  const filteredCenters = centers.filter((center) =>
-    center.centerName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    center.city?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    center.state?.toLowerCase().includes(searchQuery.toLowerCase())
+  const filteredCenters = (centers || []).filter((center) =>
+    center?.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    center?.city?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    center?.state?.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
   if (loading) {
@@ -96,51 +96,33 @@ const CentersList = () => {
   }
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
+    <div className="space-y-5">
+      <div className="page-header">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">Centers</h1>
-          <p className="text-gray-600 mt-1">Manage all training centers</p>
+          <h1 className="page-title">Centers</h1>
+          <p className="page-subtitle">Manage all training centers across locations</p>
         </div>
-        <button
-          onClick={() => {
-            setSelectedCenter(null);
-            setShowForm(true);
-          }}
-          className="btn-primary flex items-center gap-2"
-        >
-          <Plus className="w-5 h-5" />
-          Add Center
+        <button onClick={() => { setSelectedCenter(null); setShowForm(true); }} className="btn-primary">
+          <Plus className="w-4 h-4" /> Add Center
         </button>
       </div>
 
-      {/* Search & Filter */}
-      <div className="card">
-        <div className="flex items-center gap-4">
-          <div className="flex-1">
-            <input
-              type="search"
-              placeholder="Search centers by name, city, or state..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="input"
-            />
-          </div>
-          <button className="btn-secondary flex items-center gap-2">
-            <Filter className="w-5 h-5" />
-            Filter
-          </button>
+      <div className="filter-bar">
+        <div className="relative flex-1 min-w-[200px]">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+          <input type="search" placeholder="Search centers by name, city, or state…" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="input pl-9 !py-1.5" />
         </div>
+        <span className="text-sm text-gray-500 flex-shrink-0">{filteredCenters.length} centers</span>
       </div>
 
       {/* Centers Grid */}
       {filteredCenters.length === 0 ? (
-        <div className="card text-center py-12">
-          <p className="text-gray-500 text-lg">No centers found</p>
-          <p className="text-gray-400 text-sm mt-2">
-            {searchQuery ? 'Try adjusting your search' : 'Click "Add Center" to create one'}
-          </p>
+        <div className="card py-16">
+          <div className="empty-state">
+            <div className="empty-state-icon"><Building2 className="w-6 h-6" /></div>
+            <p className="text-sm font-medium text-gray-700">No centers found</p>
+            <p className="text-xs text-gray-400 mt-1">{searchQuery ? 'Try adjusting your search' : 'Click "Add Center" to create one'}</p>
+          </div>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">

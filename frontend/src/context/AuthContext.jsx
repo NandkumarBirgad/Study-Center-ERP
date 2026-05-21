@@ -10,10 +10,11 @@ import { authAPI } from '../api';
 const AuthContext = createContext(null);
 
 const roleDefaultRoutes = {
-  ADMIN: '/dashboard',
+  ADMIN: '/super/dashboard',
   CENTER_ADMIN: '/center/dashboard',
   STAFF: '/center/dashboard',
   ACCOUNTANT: '/accountant/dashboard',
+  // Allow ADMIN role to also go to center dashboard if they logged in as center admin
 };
 
 export const AuthProvider = ({ children }) => {

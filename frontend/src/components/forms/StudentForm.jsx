@@ -2,17 +2,15 @@ import React, { useState } from 'react';
 
 const StudentForm = ({ initialData, centers, onSubmit, onCancel }) => {
   const [formData, setFormData] = useState({
-    firstName: '',
-    lastName: '',
-    email: '',
-    phone: '',
-    dateOfBirth: '',
-    gender: '',
-    center: '',
-    enrollmentDate: new Date().toISOString().split('T')[0],
-    status: 'Active',
-    ...initialData,
-    center: initialData?.center?._id || '',
+    studentName: initialData?.studentName || '',
+    email: initialData?.email || '',
+    mobileNumber: initialData?.mobileNumber || '',
+    aadharNumber: initialData?.aadharNumber || '',
+    dob: initialData?.dob ? new Date(initialData.dob).toISOString().split('T')[0] : '',
+    gender: initialData?.gender || '',
+    center: initialData?.center?._id || initialData?.center || '',
+    admissionDate: initialData?.admissionDate ? new Date(initialData.admissionDate).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
+    status: initialData?.status || 'Active',
   });
 
   const [errors, setErrors] = useState({});
@@ -29,32 +27,24 @@ const StudentForm = ({ initialData, centers, onSubmit, onCancel }) => {
   const validate = () => {
     const newErrors = {};
 
-    if (!formData.firstName.trim()) {
-      newErrors.firstName = 'First name is required';
-    }
-
-    if (!formData.lastName.trim()) {
-      newErrors.lastName = 'Last name is required';
+    if (!formData.studentName.trim()) {
+      newErrors.studentName = 'Student name is required';
     }
 
     if (formData.email && !/\S+@\S+\.\S+/.test(formData.email)) {
       newErrors.email = 'Invalid email format';
     }
 
-    if (formData.phone && !/^\d{10}$/.test(formData.phone)) {
-      newErrors.phone = 'Phone number must be 10 digits';
+    if (formData.mobileNumber && !/^\d{10}$/.test(formData.mobileNumber)) {
+      newErrors.mobileNumber = 'Mobile number must be 10 digits';
     }
 
     if (!formData.center) {
       newErrors.center = 'Please select a center';
     }
 
-    if (!formData.dateOfBirth) {
-      newErrors.dateOfBirth = 'Date of birth is required';
-    }
-
-    if (!formData.gender) {
-      newErrors.gender = 'Please select gender';
+    if (!formData.dob) {
+      newErrors.dob = 'Date of birth is required';
     }
 
     setErrors(newErrors);
@@ -84,37 +74,20 @@ const StudentForm = ({ initialData, centers, onSubmit, onCancel }) => {
           Personal Information
         </h3>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
+          <div className="md:col-span-2">
             <label className="block text-sm font-medium text-gray-700 mb-1">
-              First Name *
+              Full Name *
             </label>
             <input
               type="text"
-              name="firstName"
-              value={formData.firstName}
+              name="studentName"
+              value={formData.studentName}
               onChange={handleChange}
-              className={`input ${errors.firstName ? 'border-red-500' : ''}`}
-              placeholder="Enter first name"
+              className={`input ${errors.studentName ? 'border-red-500' : ''}`}
+              placeholder="Enter student full name"
             />
-            {errors.firstName && (
-              <p className="text-red-500 text-sm mt-1">{errors.firstName}</p>
-            )}
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Last Name *
-            </label>
-            <input
-              type="text"
-              name="lastName"
-              value={formData.lastName}
-              onChange={handleChange}
-              className={`input ${errors.lastName ? 'border-red-500' : ''}`}
-              placeholder="Enter last name"
-            />
-            {errors.lastName && (
-              <p className="text-red-500 text-sm mt-1">{errors.lastName}</p>
+            {errors.studentName && (
+              <p className="text-red-500 text-sm mt-1">{errors.studentName}</p>
             )}
           </div>
 
@@ -137,20 +110,35 @@ const StudentForm = ({ initialData, centers, onSubmit, onCancel }) => {
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
-              Phone
+              Mobile Number
             </label>
             <input
               type="tel"
-              name="phone"
-              value={formData.phone}
+              name="mobileNumber"
+              value={formData.mobileNumber}
               onChange={handleChange}
-              className={`input ${errors.phone ? 'border-red-500' : ''}`}
-              placeholder="Enter phone number"
+              className={`input ${errors.mobileNumber ? 'border-red-500' : ''}`}
+              placeholder="Enter mobile number"
               maxLength="10"
             />
-            {errors.phone && (
-              <p className="text-red-500 text-sm mt-1">{errors.phone}</p>
+            {errors.mobileNumber && (
+              <p className="text-red-500 text-sm mt-1">{errors.mobileNumber}</p>
             )}
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Aadhar Number
+            </label>
+            <input
+              type="text"
+              name="aadharNumber"
+              value={formData.aadharNumber}
+              onChange={handleChange}
+              className={`input ${errors.aadharNumber ? 'border-red-500' : ''}`}
+              placeholder="Enter Aadhar number"
+              maxLength="12"
+            />
           </div>
 
           <div>
@@ -159,19 +147,19 @@ const StudentForm = ({ initialData, centers, onSubmit, onCancel }) => {
             </label>
             <input
               type="date"
-              name="dateOfBirth"
-              value={formData.dateOfBirth}
+              name="dob"
+              value={formData.dob}
               onChange={handleChange}
-              className={`input ${errors.dateOfBirth ? 'border-red-500' : ''}`}
+              className={`input ${errors.dob ? 'border-red-500' : ''}`}
             />
-            {errors.dateOfBirth && (
-              <p className="text-red-500 text-sm mt-1">{errors.dateOfBirth}</p>
+            {errors.dob && (
+              <p className="text-red-500 text-sm mt-1">{errors.dob}</p>
             )}
           </div>
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
-              Gender *
+              Gender
             </label>
             <select
               name="gender"
@@ -184,9 +172,6 @@ const StudentForm = ({ initialData, centers, onSubmit, onCancel }) => {
               <option value="Female">Female</option>
               <option value="Other">Other</option>
             </select>
-            {errors.gender && (
-              <p className="text-red-500 text-sm mt-1">{errors.gender}</p>
-            )}
           </div>
         </div>
       </div>
@@ -221,12 +206,12 @@ const StudentForm = ({ initialData, centers, onSubmit, onCancel }) => {
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
-              Enrollment Date
+              Admission Date
             </label>
             <input
               type="date"
-              name="enrollmentDate"
-              value={formData.enrollmentDate}
+              name="admissionDate"
+              value={formData.admissionDate}
               onChange={handleChange}
               className="input"
             />

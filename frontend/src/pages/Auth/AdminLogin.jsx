@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { Lock, Mail, Shield } from 'lucide-react';
+import { Lock, Mail, Shield, GraduationCap } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { authAPI } from '../../api';
 import toast from 'react-hot-toast';
@@ -8,45 +8,23 @@ import toast from 'react-hot-toast';
 const AdminLogin = () => {
   const navigate = useNavigate();
   const { login, getDefaultRouteForRole } = useAuth();
-  const [formData, setFormData] = useState({
-    email: '',
-    password: '',
-  });
+  const [formData, setFormData] = useState({ email: '', password: '' });
   const [loading, setLoading] = useState(false);
 
-  const handleChange = (e) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value,
-    });
-  };
+  const handleChange = (e) => setFormData({ ...formData, [e.target.name]: e.target.value });
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    
-    if (!formData.email || !formData.password) {
-      toast.error('Please fill in all fields');
-      return;
-    }
-
+    if (!formData.email || !formData.password) { toast.error('Please fill in all fields'); return; }
     setLoading(true);
     try {
       const { data } = await authAPI.adminLogin(formData);
       const payload = data?.data;
-
-      if (!payload?.token || !payload?.user) {
-        throw new Error('Invalid login response');
-      }
-
-      if (payload.user.role !== 'ADMIN') {
-        toast.error('Please use the appropriate portal for your role.');
-        return;
-      }
-
+      if (!payload?.token || !payload?.user) throw new Error('Invalid login response');
+      if (payload.user.role !== 'ADMIN') { toast.error('Please use the appropriate portal for your role.'); return; }
       login(payload.token, payload.user, 'admin');
-      const destination = getDefaultRouteForRole(payload.user.role);
-      navigate(destination, { replace: true });
-      toast.success('Login successful!');
+      navigate(getDefaultRouteForRole(payload.user.role), { replace: true });
+      toast.success('Welcome back!');
     } catch (error) {
       toast.error(error.response?.data?.error || 'Login failed');
     } finally {
@@ -55,95 +33,86 @@ const AdminLogin = () => {
   };
 
   return (
-    <div className="min-h-screen  flex items-center justify-center p-4">
-      <div className="max-w-md w-full">
-        {/* Logo/Header */}
-        <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-16 h-16 bg-white rounded-full mb-4">
-            <Shield className="w-8 h-8 text-indigo-600" />
+    <div className="min-h-screen flex" style={{ background: '#f0f2f5' }}>
+      {/* Left Panel */}
+      <div className="hidden lg:flex w-[420px] flex-col justify-between p-10" style={{ background: '#1c2b4a' }}>
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 bg-[#1a6fdf] rounded-lg flex items-center justify-center">
+            <GraduationCap className="w-6 h-6 text-white" />
           </div>
-          <h1 className="text-3xl font-bold text-black mb-2">Admin Login</h1>
-          <p className="text-black-100">Hostel Management System</p>
+          <span className="text-white text-xl font-bold">Raisina ERP</span>
         </div>
-
-        {/* Login Card */}
-        <div className="bg-white rounded-2xl shadow-2xl p-8">
-          <form onSubmit={handleSubmit} className="space-y-6">
-            {/* Email */}
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Email Address
-              </label>
-              <div className="relative">
-                <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
-                <input
-                  type="email"
-                  name="email"
-                  value={formData.email}
-                  onChange={handleChange}
-                  className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
-                  placeholder="admin@example.com"
-                  required
-                />
+        <div>
+          <h2 className="text-4xl font-bold text-white mb-4 leading-snug">
+            Manage your institution <span className="text-[#1a6fdf]">smarter.</span>
+          </h2>
+          <p className="text-[#a8b8d8] text-base leading-relaxed">
+            A unified platform for admissions, hostels, mess, finance, and more — built for Raisina Study Center.
+          </p>
+          <div className="mt-8 space-y-4">
+            {[
+              { icon: '🏫', text: 'Multi-center management' },
+              { icon: '💰', text: 'Finance & Expense tracking' },
+              { icon: '📚', text: 'Scholarship & Exams module' },
+            ].map((f) => (
+              <div key={f.text} className="flex items-center gap-3 text-[#a8b8d8]">
+                <span className="text-xl">{f.icon}</span>
+                <span className="text-sm">{f.text}</span>
               </div>
-            </div>
-
-            {/* Password */}
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Password
-              </label>
-              <div className="relative">
-                <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
-                <input
-                  type="password"
-                  name="password"
-                  value={formData.password}
-                  onChange={handleChange}
-                  className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
-                  placeholder="Enter your password"
-                  required
-                />
-              </div>
-            </div>
-
-            {/* Submit Button */}
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full bg-indigo-600 text-white py-3 rounded-lg hover:bg-indigo-700 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {loading ? 'Logging in...' : 'Login'}
-            </button>
-          </form>
-
-          {/* Portal Links */}
-          <div className="mt-6 text-center space-y-2 text-sm text-gray-600">
-            <p>
-              Center team member?{' '}
-              <Link to="/center-login" className="text-indigo-600 hover:text-indigo-700 font-medium">
-                Center Portal
-              </Link>
-            </p>
-            <p>
-              Accountant?{' '}
-              <Link to="/accountant-login" className="text-indigo-600 hover:text-indigo-700 font-medium">
-                Accountant Portal
-              </Link>
-            </p>
-            <p>
-              Are you a student?{' '}
-              <Link to="/student-login" className="text-indigo-600 hover:text-indigo-700 font-medium">
-                Student Login
-              </Link>
-            </p>
+            ))}
           </div>
         </div>
+        <p className="text-[#a8b8d8] text-sm">© 2025 Raisina Study Center. All rights reserved.</p>
+      </div>
 
-        {/* Footer */}
-        <p className="text-center text-indigo-100 text-sm mt-6">
-          © 2025 Hostel Management System. All rights reserved.
-        </p>
+      {/* Right Panel - Login Form */}
+      <div className="flex-1 flex items-center justify-center p-8">
+        <div className="w-full max-w-md">
+          <div className="mb-8">
+            <div className="flex lg:hidden items-center gap-3 mb-6">
+              <div className="w-9 h-9 bg-[#1a6fdf] rounded-lg flex items-center justify-center">
+                <GraduationCap className="w-5 h-5 text-white" />
+              </div>
+              <span className="text-gray-900 text-lg font-bold">Raisina ERP</span>
+            </div>
+            <h1 className="text-2xl font-bold text-gray-900">Admin Sign In</h1>
+            <p className="text-gray-500 text-sm mt-1">Enter your credentials to access the admin portal</p>
+          </div>
+
+          <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-8">
+            <form onSubmit={handleSubmit} className="space-y-5">
+              <div>
+                <label className="input-label">Email Address</label>
+                <div className="relative">
+                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                  <input
+                    type="email" name="email" value={formData.email} onChange={handleChange}
+                    className="input pl-10" placeholder="admin@example.com" required
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="input-label">Password</label>
+                <div className="relative">
+                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                  <input
+                    type="password" name="password" value={formData.password} onChange={handleChange}
+                    className="input pl-10" placeholder="••••••••" required
+                  />
+                </div>
+              </div>
+              <button type="submit" disabled={loading} className="btn-primary w-full justify-center py-2.5 text-base">
+                {loading ? 'Signing in…' : 'Sign In'}
+              </button>
+            </form>
+            <div className="mt-5 pt-5 border-t border-gray-100 text-center">
+              <p className="text-sm text-gray-500">
+                Are you a Center Admin?{' '}
+                <a href="/center-login" className="text-[#1a6fdf] font-medium hover:underline">Center Admin Login →</a>
+              </p>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   );

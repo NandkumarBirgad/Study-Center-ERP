@@ -1,25 +1,10 @@
-import mongoose from "../config/db.js";
+import mongoose from 'mongoose';
 
 const centerSchema = new mongoose.Schema({
-    centerName : {
-        type: String,
-    },
-    city:{
-        type: String
-    },
-    state:{
-        type: String
-    },
-    centerCode: {
-        type: String,
-        unique: true,
-        sparse: true,
-        trim: true
-    },
-    deleted: {
-        type: Boolean,
-        default: false
-    }
-})
+  name: { type: String, required: true, unique: true }, // e.g., Aurangabad, Latur
+  address: { type: String },
+  contactNumber: { type: String },
+  isActive: { type: Boolean, default: true }
+}, { timestamps: true });
 
 export default mongoose.model('Center', centerSchema);

@@ -1,80 +1,40 @@
-import mongoose from "../config/db.js";
+import mongoose from 'mongoose';
 
-const studentSchema = new mongoose.Schema(
-  {
-    rscNumber: {
-      type: String,
-      unique: true,
-      trim: true,
-    },
-    center: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "Center",
-      required: [true, "Student must be linked to a Center."],
-    },
-    hostel: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "Hostel",
-      default: null,
-    },
-    mess: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "Mess",
-      default: null,
-    },
-    studentName: {
-      type: String,
-      trim: true,
-    },
-    mobileNumber: {
-      type: String,
-      trim: true,
-    },
-    dob: {
-      type: Date,
-      required: true, // can make true if mandatory
-    },
-    additionalDetails: {
-      type: mongoose.Schema.Types.Mixed,
-      default: {},
-    },
-    aadharNumber: {
-      type: String,
-      trim: true,
-    },
-    addresses: [
-      {
-        addressType: {
-          type: String,
-          enum: ["HOME", "LOCAL", "PERMENANT"],
-          required: true,
-          trim: true,
-        },
-        addressLine: {
-          type: String,
-          trim: true,
-          required: true,
-        },
-      },
-    ],
-    admissionDate: {
-      type: Date,
-      default: Date.now,
-    },
-    prn: {
-      type: String,
-      unique: true,
-      sparse: true,
-      trim: true,
-    },
-    deleted: {
-      type: Boolean,
-      default: false
-    },
-  },
-  {
-    timestamps: true,
+const studentSchema = new mongoose.Schema({
+  applicationId: { type: String, required: true, unique: true },
+  prn: { type: String, unique: true, sparse: true }, // Auto-generated: PRN-YYYY-XXXXXX
+  fullName: { type: String, required: true },
+  mobile: { type: String, required: true },
+  parentMobile: { type: String },
+  address: { type: String },
+  aadhaar: { type: String },
+  course: { type: String },
+  centerId: { type: mongoose.Schema.Types.ObjectId, ref: 'Center', required: true },
+  
+  // Additional details from paper form
+  dob: { type: Date },
+  percentage: { type: String },
+  localAddress: { type: String },
+  hobbies: { type: String },
+  qualifyExams: [{ type: String }],
+  targetedPost: { type: String },
+  aimOfLife: { type: String },
+  
+  // Scholarship & Validity
+  scholarshipStatus: { type: String, enum: ['Scholarship', 'Regular'], default: 'Regular' },
+  rfidCardNo: { type: String, unique: true, sparse: true },
+  validityStart: { type: Date },
+  validityEnd: { type: Date },
+  isActive: { type: Boolean, default: true },
+
+  // Selected Facilities
+  facilities: {
+    hostel: { type: Boolean, default: false },
+    mess: { type: Boolean, default: false },
+    library: { type: Boolean, default: false },
+    studyHall: { type: Boolean, default: false },
+    transport: { type: Boolean, default: false }
   }
-);
+}, { timestamps: true });
 
-export default mongoose.model('Student',studentSchema);
+export default mongoose.model('Student', studentSchema);
